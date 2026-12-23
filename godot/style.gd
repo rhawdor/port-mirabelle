@@ -15,6 +15,7 @@ static func console(m := 12) -> StyleBoxFlat: return cadre(Color(VERT, .97), LAI
 static func papier(m := 14) -> StyleBoxFlat: return cadre(Color(CREME, .985), LAITON, m, 12, 2, 12)
 static func creux(c := VERT_FOND, m := 8) -> StyleBoxFlat: var s := cadre(c, Color(0, 0, 0, .25), m, 9, 1, 0); return s
 static func bouton_(c: Color, bord: Color, bas := 3, mx := 11, my := 6, r := 8) -> StyleBoxFlat: # une touche en relief, plus epaisse en bas
+	if Mobile.actif(): my += 3 # assez haut pour un doigt
 	var s := cadre(c, bord, my, r, 1, 0); s.border_width_bottom = bas; s.content_margin_left = mx; s.content_margin_right = mx; return s
 static func touches(t: Theme, type: String, n: Color, h: Color, p: Color, d: Color, bord: Color, txt: Color, txt_non: Color, txt_p: Color) -> void:
 	if type != "Button": t.set_type_variation(type, "Button")

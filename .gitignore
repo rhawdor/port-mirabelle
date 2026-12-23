@@ -7,5 +7,7 @@ moteur-windows/
 *.app/
 *.exe
 *.zip
+*.apk
+Port-Mirabelle-iPhone/
 .DS_Store
 __pycache__/

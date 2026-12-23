@@ -15,7 +15,7 @@ var images := {}
 func precharger() -> void: # decode les textures sur tous les coeurs
 	var noms := []; for f in ["parquet", "noyer", "toile", "papier", "platre", "tapis", "tableau", "herbe"]: for q in ["_c", "_n", "_r"]: noms.append(f + q)
 	var lus := []; lus.resize(noms.size()); var d := ProjectSettings.globalize_path("res://textures/")
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k: int) -> void: var i := Image.load_from_file(d + noms[k] + ".png"); lus[k] = Humain.alleger(i, noms[k].ends_with("_n")), noms.size()))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k: int) -> void: var c := Humain.cuite(noms[k]); lus[k] = c if c else Humain.alleger(Image.load_from_file(d + noms[k] + ".png"), noms[k].ends_with("_n")), noms.size()))
 	for k in noms.size(): images[noms[k]] = lus[k]
 func uni(c: Color, rug := .6, met := 0.0) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = rug; m.metallic = met; return m
 func tissu(c: Color, rel := 1.0) -> StandardMaterial3D: var m := pbr("toile", c, 1.0, rel); m.uv1_scale = Vector3(4, 4, 1); m.rim_enabled = true; m.rim = .10; m.rim_tint = .9; m.metallic_specular = .25; return m
@@ -70,6 +70,7 @@ func lumiere() -> void:
 
 func accrocher(mur: String, m: Node3D) -> void: if murs.has(mur): murs[mur].get_or_add("plus", []).append(m)
 func cuire() -> void: # lumiere indirecte, a refaire quand la maison change
+	if Mobile.leger(): return # ce moteur ne sait pas s'en servir : ambiance() la remplace
 	var r: Rect2 = plan.etendue().grow(.2); gi.size = Vector3(r.size.x, H + .5, r.size.y); gi.position = Vector3(r.get_center().x, H / 2, r.get_center().y); var g := [joueur] + voisins.values(); for v: Humain in g: v.corps.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var t0 := Time.get_ticks_msec(); gi.bake(); if "--pediteur" in OS.get_cmdline_user_args(): print("cuisson ", Time.get_ticks_msec() - t0, " ms")
 	for v: Humain in g: v.corps.gi_mode = GeometryInstance3D.GI_MODE_STATIC
@@ -232,6 +233,7 @@ func ambiance(j: float) -> void: # 0 nuit, 1 plein jour ; entre les deux le ciel
 	var rouge := 4. * j * (1. - j); soleil.light_energy = lerpf(.10, 4.2, j); soleil.light_color = c.call(Color(.55, .68, 1.), Color(1., .89, .72)).lerp(Color(1., .55, .28), rouge * .7)
 	ciel.sky_top_color = c.call(Color(.008, .014, .04), Color(.22, .43, .72)); ciel.sky_horizon_color = c.call(Color(.03, .045, .09), Color(.78, .84, .88)).lerp(Color(.95, .50, .28), rouge * .6); ciel.ground_horizon_color = ciel.sky_horizon_color; ciel.ground_bottom_color = c.call(Color(.01, .012, .02), Color(.25, .27, .22))
 	env.background_energy_multiplier = 1.; env.ambient_light_energy = 1.; env.tonemap_exposure = lerpf(1.3, 1.45, j); appoint.light_energy = lerpf(.02, .42, j); appoint.light_color = c.call(Color(.6, .7, 1.), Color(1., .96, .90)); douce.light_energy = lerpf(.5, 0., j)
+	if Mobile.leger(): env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = c.call(Color(.62, .66, .95), Color(1., .93, .82)); env.ambient_light_energy = lerpf(.16, .62, j)
 func suivre_heure() -> void:
 	var h := partie.heure(); var j := smoothstep(5.8, 7.8, h) * (1. - smoothstep(19.6, 21.6, h)) if scene_ == "" else .04; if absf(j - jourv) > .012 or (j != jourv and j in [0., 1.]): ambiance(j)
 	var n := j < .45; if n != nuit or jours < 0.: nuit = n; jours = 1.; eclairer(n)
@@ -343,13 +345,30 @@ func cadrer(k: float) -> void:
 		if w.get("etat") == cache_mur: continue
 		w.etat = cache_mur
 		for m: MeshInstance3D in w.mailles + w.get("plus", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cache_mur else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+var doigts := {} # doigts poses sur la scene : numero, position
+func toucher(e: InputEvent) -> void: # deux doigts : glisser pour deplacer, pincer pour zoomer, pivoter pour tourner
+	if e is InputEventScreenTouch:
+		if e.pressed: doigts[e.index] = e.position
+		else: doigts.erase(e.index)
+		if doigts.size() > 1: appui = Vector2.INF; glisse = false; partie.amenager.trace_ = Vector2.INF # le premier doigt ne clique plus
+	elif doigts.has(e.index):
+		if doigts.size() == 2 and not partie.bloque():
+			var a: Vector2 = doigts[e.index]; var b: Vector2 = doigts.values()[1 if doigts.keys()[0] == e.index else 0]; var u := a - b; var w: Vector2 = e.position - b
+			if u.length() > 20. and w.length() > 20.: zoomer(pow(clampf(u.length() / w.length(), .8, 1.25), sens.zoomer)); tourner_vue(u.angle_to(w))
+			pousser(-(e.position - a) / 2. * dist * .00115 * sens.deplacer)
+		doigts[e.index] = e.position
+func retour() -> void: # bouton retour d'Android
+	if partie.recit_ouvert: return
+	for on: bool in [true, false]: var x := InputEventKey.new(); x.keycode = KEY_ESCAPE; x.physical_keycode = KEY_ESCAPE; x.pressed = on; Input.parse_input_event(x)
+func _input(e: InputEvent) -> void: if e is InputEventScreenTouch and not e.pressed: doigts.erase(e.index) # leve au-dessus d'un panneau
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: toucher(e); return
 	if e is InputEventMouseMotion:
 		var parm: float = dist * .00115 * sens.deplacer # le sol suit a peu pres la souris
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT: tourner_vue(-e.relative.x * .0032, e.relative.y * .0022)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE: pousser(-e.relative * parm)
 		elif e.button_mask & MOUSE_BUTTON_MASK_LEFT and appui != Vector2.INF:
-			if not glisse and e.position.distance_to(appui) > 8.: glisse = true
+			if not glisse and e.position.distance_to(appui) > (14. if Mobile.actif() else 8.): glisse = true
 			if glisse: pousser(-e.relative * parm)
 	elif e is InputEventPanGesture:
 		if sens.doigts > .5: zoomer(1. + clampf(e.delta.y, -4, 4) * .010 * sens.zoomer); tourner_vue(e.delta.x * .008)
@@ -378,7 +397,7 @@ func objet_sous(s: Vector2) -> String: # l'objet utilisable le plus proche sous 
 	for k: String in maison.objets: var h: Variant = (maison.objets[k].boite as AABB).intersects_ray(o, r); if h != null and o.distance_to(h) < m: m = o.distance_to(h); b = k
 	return b
 func montrer_nom(l: Label, s: Vector2, on: bool) -> void:
-	var k := objet_sous(s) if on and partie.actif and not partie.recit_ouvert and not partie.amenager.visible and not partie.menu.visible and get_viewport().gui_get_hovered_control() == null else ""; l.visible = k != ""
+	var k := objet_sous(s) if on and Mobile.survole() and partie.actif and not partie.recit_ouvert and not partie.amenager.visible and not partie.menu.visible and get_viewport().gui_get_hovered_control() == null else ""; l.visible = k != ""
 	if k != "": l.text = maison.objets[k].nom + (" · en panne" if partie.P.casse.has(k) else ""); l.reset_size(); l.position = s + Vector2(16, -8)
 func cliquer(s: Vector2) -> void:
 	if partie.amenager.visible: partie.amenager.cliquer(s); return
