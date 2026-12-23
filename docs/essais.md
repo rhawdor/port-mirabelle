@@ -22,7 +22,7 @@
 
 ## Échecs connus, sans rapport avec ton changement
 - `--mobile --pdoigts` sans affichage : « retour quitte l'amenagement », « retour ouvre le menu », « retour ferme le menu de l'objet ».
-- `--phistoire` sans affichage : `save_png on a null value` (pas d'image à enregistrer).
+- `--phistoire` et `--pportes` sans affichage : `save_png on a null value` (pas d'image à enregistrer).
 - Fuites `RID` à la fermeture.
 
 ## Pièges

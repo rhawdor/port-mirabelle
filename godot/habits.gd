@@ -23,7 +23,7 @@ static func flouter(h: Humain, t: Vector2, y: float) -> void: # t vide : on reti
 	if t == Vector2.ZERO: return
 	var s := Shader.new(); s.code = """shader_type spatial; render_mode unshaded, shadows_disabled, cull_disabled, fog_disabled;
 uniform sampler2D ecran : hint_screen_texture, filter_nearest, repeat_disable;
-void vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); MODELVIEW_MATRIX[3].xyz *= 1. - .34 / max(length(MODELVIEW_MATRIX[3].xyz), 1.); }
+void vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); MODELVIEW_MATRIX[3].xyz *= 1. - .2 / max(length(MODELVIEW_MATRIX[3].xyz), 1.); }
 void fragment(){ vec2 c = vec2(VIEWPORT_SIZE.y / 52.); vec2 k = (floor(FRAGCOORD.xy / c) + .5) * c; vec3 o = vec3(0.); for (int i = 0; i < 4; i++) { o += textureLod(ecran, (k + c * (vec2(float(i % 2), float(i / 2)) - .5) * .6) / VIEWPORT_SIZE, 0.).rgb; } ALBEDO = o / 4.; }"""
 	var m := ShaderMaterial.new(); m.shader = s; m.render_priority = 5; var q := QuadMesh.new(); q.size = t; q.material = m
 	var n := MeshInstance3D.new(); n.name = "flou"; n.mesh = q; n.position.y = y; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.add_child(n)
