@@ -25,3 +25,9 @@ Un simple figurant : `Galerie.personne("moussa")` dans `Ville.peupler`.
 
 ## Une réplique
 La déclarer dans `outils/repliques.gd`. Sans enregistrement dans `voix/`, le jeu emploie un charabia : ce n'est pas une erreur. `voix.py`, qui les fabrique, n'est pas dans le dépôt.
+
+## Un geste
+Une ligne dans `Humain.GESTES`, puis `pose = "nom"` (debout) ou `geste = "nom"` (assis) dans l'action. Contrôle : `outils/essayer.sh --image "--pgestes"`.
+
+## Une nouvelle version
+Monter `config/version` dans `godot/project.godot` : c'est ce numéro que l'installateur Windows compare à la version présente. Sans cela il propose « Réinstaller » au lieu de « Mettre à jour ».

@@ -1,6 +1,6 @@
 extends Node
 # controle : -- --pville [--etape=lieux|chez|retour] : sort dans chaque lieu, y fait tout ce qu'on peut y faire, puis rentre. Marche sans affichage (--headless)
-#            -- --pville --vues=place,bistrot,gus,lila,regis,carte --sortie= [--leger] : images
+#            -- --pville --vues=maison,maison_lit,maison_douche,maison_wc,maison_telephone,rue,carte,place,bistrot,gus,lila,regis ; place:21 : a 21 h --sortie= [--leger] : images
 var rates := 0
 var s: Node3D:
 	get: return get_tree().current_scene as Node3D
@@ -102,13 +102,22 @@ func retour() -> void:
 	P.embaucher("bistrot"); a_l_heure(9, 14.6); await aller("place"); verifier("partir travailler depuis la ville", P.actions("chemin").any(func(a: Dictionary) -> bool: return a.nom == "Partir travailler") and not P.actions("portail").is_empty())
 	V.rentrer(); P.vit(12); await arrivee(); verifier("bouton Rentrer", not P.en_ville())
 func bilan() -> void: print("RESULTAT : ", "tout passe" if rates == 0 else "%d ratés" % rates); get_tree().quit(mini(rates, 1))
+func attitude(id: String) -> void: # maison_lit, maison_douche, maison_wc, maison_telephone : le personnage a l'oeuvre
+	s.reprendre("", ""); s.joueur.basis = Basis(); var o: Dictionary = s.maison.objets[id]; s.joueur.position = Vector3(o.acces.x, 0, o.acces.y); var t := Time.get_ticks_msec(); s.poser(id, {lit = "couche", douche = "laver", wc = "assis"}.get(id, "parler")); print("mise en tenue : %d ms" % (Time.get_ticks_msec() - t))
+	if id == "wc": s.place = 0.; s.joueur.position = o.assise[0]; s.joueur.rotation.y = o.assise[1]; s.joueur.jouer("assis", 0.)
+	for k in 40: s.joueur._process(.05)
+	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): if m.get_aabb().size.y > 2. and m.get_aabb().size.y < 3.2 and m.global_position.z > o.acces.y - .2 and absf(m.global_position.x - o.acces.x) < 2.: m.visible = false # le mur devant
+	s.foyer = Vector2(o.boite.get_center().x, o.boite.get_center().z)
 func photos(vues: String) -> void: # le rendu ne tourne que pour l'image demandee
 	RenderingServer.render_loop_enabled = false; passer(); P.vit(0); for q: String in s.voisins: s.visites.rentrer(s.voisins[q])
 	for v in vues.split(","):
 		if v == "carte": a_l_heure(8, 12.5); V.ouvrir()
+		elif v.begins_with("maison") or v == "rue": V.fermer(); a_l_heure(8, 10.)
 		else: a_l_heure(8, float({place = 10.5, bistrot = 12.5, gus = 15., lila = 15., regis = 15.}[v.get_slice(":", 0)])); await aller(v.get_slice(":", 0)); P.vit(0)
 		if ":" in v: P.P.t = 8 * 1440. + float(v.get_slice(":", 1)) * 60.
 		s.suivre = false; s.foyer = Vector2(1.6, -.8); s.distV = 13.; s.dist = 13.
+		if v == "rue": s.foyer = Vector2(8.4, 7.2); s.joueur.position = Vector3(9.1, 0, 6.1)
+		if v.begins_with("maison_"): attitude(v.trim_prefix("maison_"))
 		if option("dist") != "": s.distV = float(option("dist")); s.dist = s.distV
 		if option("az") != "": s.azV = float(option("az")); s.az = s.azV
 		await images_(25); RenderingServer.render_loop_enabled = true; await images_(3); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/ville_%s.png" % [option("sortie"), v.replace(":", "_")]); RenderingServer.render_loop_enabled = false; print("image ", v)

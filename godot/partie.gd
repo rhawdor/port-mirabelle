@@ -528,9 +528,11 @@ func afficher() -> void: # les textes et les jauges : dix fois par seconde suffi
 func tableau() -> void:
 	jour_.text = JOURS[jourN() % 7]; horloge.text = "%02d:%02d" % [int(heure()), int(P.t) % 60]; bourse.text = "%d ƒ" % P.argent
 	for k: String in barres:
-		var v: float = P.b[k]; var q: Array = barres[k]; q[4].modulate.a = 1. if v > q[3] + .001 else 0.; q[3] = v; q[0].value = v; q[1].bg_color = Style.jauge(v); q[5].modulate = Color(1.3, .45, .35, .55 + .45 * sin(Time.get_ticks_msec() * .006)) if v < 20. else Color.WHITE; (q[6] as Control).tooltip_text = "%s : %d sur 100" % [BESOINS[k][0], v]
+		var v: float = P.b[k]; var q: Array = barres[k]; q[4].modulate.a = 1. if v > q[3] + .001 else 0.; q[3] = v; q[0].value = v; var co := Style.jauge(v); if not co.is_equal_approx(q[1].bg_color): q[1].bg_color = co
+		q[5].modulate = Color(1.3, .45, .35, .55 + .45 * sin(Time.get_ticks_msec() * .006)) if v < 20. else Color.WHITE; (q[6] as Control).tooltip_text = "%s : %d sur 100" % [BESOINS[k][0], v]
 	var ch := salon.causerie.v != null; var libre_: bool = not ch and salon.scene_ == "" and not amenager.visible; cadre.visible = libre_ and not recit_ouvert; liste.visible = libre_ and not recit_ouvert; jauges.visible = libre_ and not recit_ouvert; notice.visible = notice.visible and libre_; avis.visible = salon.scene_ == ""
-	var hu := humeur(); var mine := 0 if hu < 25. else (1 if hu < 45. else (2 if hu < 65. else 3)); moral.text = ["Au plus bas", "Morose", "Ça va", "En forme"][mine]; moral.add_theme_color_override("font_color", Style.jauge(hu).lightened(.25)); portrait.tooltip_text = "Moral : %d sur 100" % hu
+	var hu := humeur(); var mine := 0 if hu < 25. else (1 if hu < 45. else (2 if hu < 65. else 3)); moral.text = ["Au plus bas", "Morose", "Ça va", "En forme"][mine]; var cm := Style.jauge(hu).lightened(.25); if not cm.is_equal_approx(moral.get_theme_color("font_color")): moral.add_theme_color_override("font_color", cm)
+	portrait.tooltip_text = "Moral : %d sur 100" % hu
 	if jauges.visible: portrait.montrer(salon.joueur.p, [{fache = .35}, {}, {sourire = .35}, {sourire = .9}][mine], "%s|%d" % [salon.joueur.get_instance_id(), mine])
 	if P.m < MISSIONS.size():
 		var f := faits(); titre.text = MISSIONS[P.m].titre; var t := ""

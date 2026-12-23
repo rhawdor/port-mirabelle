@@ -227,7 +227,7 @@ func installer() -> void: # met la maison en accord avec la liste des meubles, s
 		if g == "mur" or m.id in Meubles.HAUTS:
 			var q := paroi(p, m.r, 0. if g == "mur" else Meubles.C[m.id][2].y / 2); if not q.is_empty(): salon.accrocher("m%d" % int(q.w.u), poses[u]); accroches[u] = 1
 	for u: int in poses.keys(): if not vus.has(u): oter(u)
-	var n := 0; for l: OmniLight3D in lumieres.values(): l.shadow_enabled = l.get_meta("e") > 1. and n < 8; n += 1 if l.shadow_enabled else 0
+	Qualite.ombres(salon)
 	salon.preparer_chemins(); var pris := {}; var neuves := {}
 	for m: Dictionary in L:
 		if not sert(m.id): continue
