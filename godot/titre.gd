@@ -16,7 +16,7 @@ func _ready() -> void:
 	var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(ca.REGLAGES)) if FileAccess.file_exists(ca.REGLAGES) else null
 	if o is Dictionary:
 		for k: String in ca.sens: if typeof(o.get(k)) == TYPE_FLOAT: ca.sens[k] = clampf(o[k], 0., 3.)
-	Qualite.entrer(ca.sens, ca.REGLAGES)
+	Engine.max_fps = 60; Qualite.entrer(ca.sens, ca.REGLAGES)
 	fond.texture = ImageTexture.create_from_image(Humain.cuite("titre") if Humain.cuite("titre") else Image.load_from_file("res://textures/titre.jpg")); fond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; fond.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; fond.set_anchors_preset(Control.PRESET_FULL_RECT); fond.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fond)
 	var g := Gradient.new(); g.colors = PackedColorArray([Color(.04, .07, .06, .82), Color(.04, .07, .06, .45), Color(.04, .07, .06, 0.)]); g.offsets = PackedFloat32Array([0., .32, .62])
 	var gt := GradientTexture2D.new(); gt.gradient = g; var om := TextureRect.new(); om.texture = gt; om.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; om.set_anchors_preset(Control.PRESET_FULL_RECT); om.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(om)

@@ -7,12 +7,13 @@ var appoint := DirectionalLight3D.new(); var douce := OmniLight3D.new(); var mur
 
 func pbr(nom: String, teinte := Color.WHITE, rug := 1.0, rel := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_texture = tex(nom + "_c"); m.albedo_color = teinte; m.normal_enabled = true; m.normal_texture = tex(nom + "_n"); m.normal_scale = rel; m.roughness_texture = tex(nom + "_r"); m.roughness = rug; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; return m
-var cache := {}
+static var cache := {} # textures gardees d'une scene a l'autre : un trajet en ville ne redecode rien
 func tex(n: String) -> Texture2D:
 	if not cache.has(n): cache[n] = ImageTexture.create_from_image(images[n])
 	return cache[n]
-var images := {}
+static var images := {}
 func precharger() -> void: # decode les textures sur tous les coeurs
+	if not images.is_empty(): return
 	var noms := []; for f in ["parquet", "noyer", "toile", "papier", "platre", "tapis", "tableau", "herbe"]: for q in ["_c", "_n", "_r"]: noms.append(f + q)
 	var lus := []; lus.resize(noms.size()); var d := ProjectSettings.globalize_path("res://textures/")
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k: int) -> void: var c := Humain.cuite(noms[k]); lus[k] = c if c else Humain.alleger(Image.load_from_file(d + noms[k] + ".png"), noms[k].ends_with("_n")), noms.size()))
@@ -23,6 +24,7 @@ func tissu(c: Color, rel := 1.0) -> StandardMaterial3D: var m := pbr("toile", c,
 func _ready() -> void:
 	if "--pessai" in OS.get_cmdline_user_args(): DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true) # une fenetre d'essai ne prend ni le clavier ni la souris
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--photo="): photo = a.trim_prefix("--photo=")
+	if "--pgestes" in OS.get_cmdline_user_args(): set_process(false); EssaiGestes.planche(self); return
 	if photo == "" and not FileAccess.file_exists(Createur.chemin()): set_process(false); get_tree().change_scene_to_file.call_deferred("res://createur.tscn"); return # premiere fois : on cree son personnage
 	get_viewport().msaa_3d = Viewport.MSAA_4X; precharger()
 	var verre := uni(Color(.85, .93, .95, .10), .03); verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; verre.metallic_specular = .4
@@ -30,13 +32,14 @@ func _ready() -> void:
 	var feu := uni(Color(.10, .22, .07), .6); feu.cull_mode = BaseMaterial3D.CULL_DISABLED; feu.backlight_enabled = true; feu.backlight = Color(.12, .22, .04)
 	M = {sol = pbr("parquet", Color(1.18, 1.12, 1.05), .95), noyer = pbr("noyer", Color(1.15, 1.1, 1.05)), clair = pbr("noyer", Color(2.1, 2.0, 1.75)), papier = pbr("papier", Color(1.12, 1.12, 1.08)), blanc = pbr("platre", Color(1.02, 1.01, .98), .55, .4), platre = pbr("platre"), canape = tissu(Color(.10, .235, .27)), fauteuil = tissu(Color(.80, .66, .46)), coussinA = tissu(Color(.78, .42, .12)), coussinB = tissu(Color(.86, .80, .68)), coussinC = tissu(Color(.50, .13, .10)), laiton = uni(Color(.78, .57, .26), .28, 1.0), verre = verre, voile = voil, feuille = feu, noir = uni(Color(.03, .03, .035), .35), faience = uni(Color(.88, .85, .78), .16), terre = uni(Color(.52, .24, .13), .8), bleu = uni(Color(.10, .22, .36), .2), page = uni(Color(.86, .81, .69), .9), herbe = pbr("herbe")}
 	M.herbe.uv1_scale = Vector3(.5, .5, 1)
-	maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); Meubles.base = Ile.MEUBLES if partie.sur_ile() else Meubles.DEPART; plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); maison.batir(); plan.construire(); dehors(); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
-	visites.salon = self; perso(); peupler(); interface(); add_child(visites); visites.demarrer(); if visites.chez("gus"): voisins.gus.poser_assis()
+	chrono("matieres lues"); maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); Meubles.base = Ville.MEUBLES[partie.ville.ici()] if partie.en_ville() else (Ile.MEUBLES if partie.sur_ile() else Meubles.DEPART); plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); chrono("matieres de la maison"); maison.batir(); chrono("jardin ou lieu"); plan.construire(); chrono("murs"); dehors(); chrono("dehors"); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
+	visites.salon = self; perso(); chrono("personnage"); peupler(); chrono("voisins"); interface(); chrono("meubles et interface"); add_child(visites); visites.demarrer(); if visites.chez("gus"): voisins.gus.poser_assis()
 	if partie.P.pos.size() == 2 and libre(Vector2(partie.P.pos[0], partie.P.pos[1])): joueur.position = Vector3(partie.P.pos[0], 0, partie.P.pos[1])
-	sons = Sons.new(); sons.salon = self; add_child(sons)
-	degager_gens(); add_child(gi); lire_reglages(); Qualite.entrer(sens, REGLAGES); Qualite.jouer(); Qualite.appliquer(self); get_viewport().size_changed.connect(ajuster); cuire()
+	sons = Sons.new(); sons.salon = self; add_child(sons); chrono("sons")
+	degager_gens(); add_child(gi); lire_reglages(); Qualite.entrer(sens, REGLAGES); Qualite.jouer(); Qualite.appliquer(self); get_viewport().size_changed.connect(ajuster); cuire(); chrono("lumiere indirecte")
 	sonde.size = Vector3(LX * 2 + .3, H + .5, LZ * 2 + .3); sonde.position = Vector3(0, 1.3, 0); if partie.sur_ile(): sonde.position = Ile.SONDE[0]; sonde.size = Ile.SONDE[1]
 	sonde.box_projection = true; sonde.interior = true; sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; sonde.intensity = .8; sonde.enable_shadows = true; add_child(sonde)
+	if not partie.en_ville(): Habits.preparer()
 	lire_reglages(); foyer = Vector2(joueur.position.x, joueur.position.z); suivre = fige or "--ppartie" in OS.get_cmdline_user_args(); add_child(cam); cam.fov = 34; cam.near = .05; cadrer(1.0); cam.make_current(); heure(false)
 	if photo != "": fige = true; seance()
 	if "--pplans" in OS.get_cmdline_user_args(): essai_plans()
@@ -54,6 +57,8 @@ func _ready() -> void:
 	if "--pcamera" in OS.get_cmdline_user_args(): essai_camera()
 	if "--ppartie" in OS.get_cmdline_user_args(): essai_partie()
 	if "--pvoisins" in OS.get_cmdline_user_args(): essai_voisins()
+	if "--pville" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiVille"): var ev: Node = (load("res://outils/essai_ville.gd") as GDScript).new(); ev.name = "EssaiVille"; get_tree().root.add_child.call_deferred(ev)
+	if "--pmesure" in OS.get_cmdline_user_args(): add_child((load("res://outils/mesure.gd") as GDScript).new())
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
@@ -68,13 +73,20 @@ func lumiere() -> void:
 	soleil.shadow_enabled = true; soleil.light_angular_distance = .6; soleil.directional_shadow_max_distance = 26; soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; soleil.shadow_bias = .02; soleil.shadow_normal_bias = .6; add_child(soleil); soleil.look_at_from_position(Vector3.ZERO, Vector3(.78, -.62, .50))
 	appoint.light_specular = 0; appoint.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(appoint); douce.position = Vector3(1.3, 2.1, .5); douce.omni_range = 6; douce.light_specular = 0; douce.light_size = .5; douce.light_color = Color(1., .74, .48); add_child(douce)
 
+func chrono(n: String) -> void: if "--pmesure" in OS.get_cmdline_user_args(): print("   %6d ms  %s" % [Time.get_ticks_msec(), n]) # voir outils/mesure.gd
 func accrocher(mur: String, m: Node3D) -> void: if murs.has(mur): murs[mur].get_or_add("plus", []).append(m)
+static var cuites := {} # lumiere deja calculee, par lieu et par disposition
 func cuire() -> void: # lumiere indirecte, a refaire quand la maison change
 	if Mobile.leger(): return # ce moteur ne sait pas s'en servir : ambiance() la remplace
+	var cle := str([partie.P.maison.murs, partie.P.maison.sols, partie.P.meubles.map(func(m: Dictionary) -> Array: return [m.id, snappedf(m.x, .01), snappedf(m.z, .01), snappedf(m.r, .01), m.get("c", "")]), partie.P.lieu, partie.P.sortie.get("ou", ""), gi.subdiv]).hash()
 	var r: Rect2 = plan.etendue().grow(.2); gi.size = Vector3(r.size.x, H + .5, r.size.y); gi.position = Vector3(r.get_center().x, H / 2, r.get_center().y); var g := [joueur] + voisins.values(); for v: Humain in g: v.corps.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	var t0 := Time.get_ticks_msec(); gi.bake(); if "--pediteur" in OS.get_cmdline_user_args(): print("cuisson ", Time.get_ticks_msec() - t0, " ms")
+	var t0 := Time.get_ticks_msec(); if cuites.has(cle): gi.data = cuites[cle]
+	else: gi.bake()
+	if "--pediteur" in OS.get_cmdline_user_args(): print("cuisson ", Time.get_ticks_msec() - t0, " ms")
 	for v: Humain in g: v.corps.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 	if gi.data: gi.data.energy = 2.6; gi.data.interior = false; gi.data.use_two_bounces = true; gi.data.normal_bias = .5; gi.data.bias = 1.0
+	if gi.data: if cuites.size() > 5: cuites.erase(cuites.keys()[0])
+	if gi.data: cuites[cle] = gi.data
 func livre(o: Moule, p: Vector3, t: Vector3, c: Color, a: float) -> void: # couverture et tranche
 	var r := Basis(Vector3.UP, a); var m := uni(c, .55); for s: float in [0., 1.]: o.pave(m, p + Vector3(0, .002 + s * (t.y - .004), 0), Vector3(t.x, .004, t.z), .0015, 1, r)
 	o.pave(m, p + r * Vector3(0, t.y / 2, -t.z / 2), Vector3(t.x, t.y, .005), .002, 1, r); o.pave(M.page, p + Vector3(0, t.y / 2, 0), Vector3(t.x - .012, t.y - .008, t.z - .01), .001, 1, r)
@@ -92,11 +104,12 @@ func abat(o: Moule, p: Vector3, r0: float, r1: float, h: float) -> void: # tous 
 	o.tour(abats[0], p, [[r0, 0], [r1, h]], 48); for q: Array in [[r0, 0.], [r1, h]]: o.tour(M.coussinB, p + Vector3(0, q[1], 0), [[q[0] - .003, -.006], [q[0] + .004, -.006], [q[0] + .004, .006], [q[0] - .003, .006]], 48)
 func dehors() -> void:
 	var ile: bool = partie.sur_ile(); if ile: Ile.terrain(self)
+	elif partie.en_ville(): partie.ville.dehors()
 	else: var o := Moule.new(16); o.pave(M.herbe, Vector3(0, -.23, 0), Vector3(60, .2, 44), .01, 1, Basis(), 0, true); var g := o.finir(self); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var mer := uni(Color(.05, .16, .22), .12); var q := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(3000, 3000); pl.material = mer; q.mesh = pl; q.position.y = Ile.MER if ile else -4.; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(q)
 	var loin := construire_phare(Vector3(-100, -4, -260)); phare_ = loin[0]; faisceau = loin[1] # celui de Port-Mirabelle
 	if ile or partie.P.f.has("carte"): phare_ile = construire_phare(Ile.PHARE if ile else Vector3(95, -4, -330), M.bleu)
-	if ile: return
+	if ile or partie.en_ville(): return
 	var h := Moule.new(17); var al := RandomNumberGenerator.new(); al.seed = 3
 	for k in 900: var cote := k % 2; var u := al.randf_range(-7, 7); var c := Vector3(u, al.randf_range(-.1, .75), -8.5 + al.randf_range(-.5, .5)) if cote else Vector3(-10 + al.randf_range(-.5, .5), al.randf_range(-.1, .6), u); feuille(h, M.feuillage, c, Vector3(al.randf_range(-1, 1), al.randf_range(0, 1), al.randf_range(-1, 1)), .4, .13, .3)
 	var hh := h.finir(self); hh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -174,6 +187,7 @@ var grille_n := 0; var reliees := PackedByteArray(); var coins_ := []; var encom
 func obstacles() -> Array[Rect2]:
 	var o: Array[Rect2] = []; for r in plan.barres: o.append(r.grow(.17))
 	for r: Rect2 in Maison.OBST: o.append(r.grow(.14))
+	if partie.en_ville(): for r: Rect2 in Ville.OBST[partie.ville.ici()]: o.append(r.grow(.14))
 	for r in encombre: o.append(r.grow(.13))
 	return o
 func preparer_chemins() -> void:
@@ -183,7 +197,7 @@ func preparer_chemins() -> void:
 	reliees.resize(CASES.size.x * CASES.size.y); reliees.fill(0); var d := pres(Maison.PORTAIL); var file: Array[Vector2i] = [d]; reliees[case_(d)] = 1 # ce qu'on atteint depuis le portail
 	while not file.is_empty():
 		var c: Vector2i = file.pop_back(); for v: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: var q := c + v; if CASES.has_point(q) and reliees[case_(q)] == 0 and not grilleN.is_point_solid(q): reliees[case_(q)] = 1; file.append(q)
-	coins_ = (Ile.COINS if partie.sur_ile() else Voisin.COINS).filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
+	coins_ = (Ville.COINS[partie.ville.ici()] if partie.en_ville() else (Ile.COINS if partie.sur_ile() else Voisin.COINS)).filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
 func case_(c: Vector2i) -> int: return (c.y - CASES.position.y) * CASES.size.x + c.x - CASES.position.x
 func relie(p: Vector2) -> bool: return voisine(p, func(c: Vector2i) -> bool: return reliees[case_(c)] == 1) != Vector2i.MAX # accessible a pied, a une demi-case pres
 func voisine(p: Vector2, bon: Callable) -> Vector2i: # la case voulue, ou celle d'a cote
@@ -247,16 +261,19 @@ func eclairer(o: bool) -> void:
 
 func poser(id: String, pose: String) -> void: # commence une action : attitude devant l'objet, assise, couchee...
 	var o: Dictionary = maison.objets[id]; joueur.rotation.y = o.face; joueur.geste = ""
+	var role: String = partie.role(id); if pose == "couche" and role == "lit": Habits.mettre(joueur, "nuit")
+	if role == "wc": Habits.flouter(joueur, Vector2(.62, .46), .56)
+	if role == "bain": Habits.mettre(joueur, "bain")
 	match pose:
 		"assis": assise_en = o.assise; assis = true; place = .45; joueur.siege = o.assise[2]; joueur.jouer("idle", .25)
 		"couche": joueur.basis = o.g.basis * Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP); joueur.jouer("idle", 0.); joueur.position = o.g.transform * Vector3(-.32, .62, joueur.sq.get_bone_global_pose(joueur.rang.tete).origin.y - .55); joueur.humeur = {cligne = 1.}; o.plat.visible = false; o.bosse.visible = true
-		"laver": joueur.position = o.dedans; joueur.rotation.y = o.g.rotation.y + PI / 2; joueur.geste = "laver"; o.rideau.visible = true
+		"laver": joueur.position = o.dedans; joueur.rotation.y = o.g.rotation.y + PI / 2; joueur.geste = "laver"; o.rideau.visible = true; Habits.mettre(joueur, "bain"); Habits.flouter(joueur, Vector2(.62, .86), 1.02); Habits.vapeur(self, o.dedans, true)
 		"absent": joueur.visible = false
-		"parler": joueur.jouer("parler", .3); joueur.parle = true
+		"parler": joueur.jouer("parler", .3); joueur.parle = true; if role in ["telephone", "cabine"]: joueur.geste = "telephoner"
 		"debout": pass
 		_: joueur.geste = pose
 func reprendre(id: String, pose: String) -> void: # fin d'une action : on se remet debout
-	var o: Dictionary = maison.objets.get(id, {}); joueur.geste = ""; joueur.parle = false
+	var o: Dictionary = maison.objets.get(id, {}); joueur.geste = ""; joueur.parle = false; Habits.flouter(joueur, Vector2.ZERO, 0.); Habits.vapeur(self, Vector3.ZERO, false); Habits.mettre(joueur, "")
 	match pose:
 		"assis": lever()
 		"couche": joueur.basis = Basis(); joueur.rotation.y = PI; joueur.position = Vector3(o.acces.x, 0, o.acces.y); o.plat.visible = true; o.bosse.visible = false
@@ -264,7 +281,7 @@ func reprendre(id: String, pose: String) -> void: # fin d'une action : on se rem
 		"absent": joueur.visible = true
 		"parler": joueur.jouer("idle", .3)
 func _process(dt: float) -> void:
-	var tic := Time.get_ticks_usec(); var dr := clampf((tic - reel) / 1e6, 0., .1); reel = tic
+	Qualite.cadence(self); var tic := Time.get_ticks_usec(); var dr := clampf((tic - reel) / 1e6, 0., .1); reel = tic
 	deplacer_camera(dr); faisceau.visible = partie.P.f.has("coffret") and (jourv < .6 or scene_ != ""); faisceau.rotation.y += dr * .75; if not phare_ile.is_empty(): phare_ile[1].visible = partie.P.f.has("feu_ile") and (jourv < .6 or scene_ != "") or scene_ in ["ile", "deux"] and partie.rn.text != "Odette"; phare_ile[1].rotation.y -= dr * .6
 	if feu_: (feu_.get_child(2) as OmniLight3D).light_energy = randf_range(.6, 1.3)
 	if partie.actif and not fige: visites.suivre()
@@ -275,6 +292,7 @@ func _process(dt: float) -> void:
 		if not partie.travaille(): joueur.humeur = {cligne = 1.} if partie.act.a.pose == "couche" else mine()
 		if joueur.clip == "assis" and partie.act.get("geste", "") != "": joueur.geste = partie.act.geste
 	elif partie.actif and causerie.v == null: joueur.humeur = mine()
+	var fl: Node3D = joueur.get_node_or_null("flou"); if fl: fl.visible = joueur.geste == "laver" or joueur.clip == "assis"
 	if joueur.clip == "lever": cadrer(1 - exp(-dr * 8)); return
 	if place > 0.: # derniers centimetres devant le canape, puis elle s'assoit
 		if assise_en.is_empty(): assise_en = maison.objets.canape.assise if maison.objets.has("canape") else [joueur.position, joueur.rotation.y, 0.]
@@ -335,7 +353,7 @@ func cadrer(k: float) -> void:
 	elif suivre and joueur: c = joueur.position
 	if causerie.v == null and duo: # fin de conversation : la vue revient ou elle etait
 		duo = false; if not bouge: foyer = foyer_avant; suivre = suivre_avant
-	var f := smoothstep(8.5, 3.0, dist); var gl := 1. if partie.amenager.visible else smoothstep(14., 8., dist); vise = vise.lerp(Vector3(lerpf(2.4, c.x, gl), lerpf(.75, .80 if causerie.v else 1.15, f), lerpf(.8, c.z, gl)), k); pente = clampf(lerpf(.56, .20, f) + inclin, .10, 1.35)
+	var f := smoothstep(8.5, 3.0, dist); var gl := 1. if partie.amenager.visible or ouverte_ and not suivre else smoothstep(14., 8., dist); vise = vise.lerp(Vector3(lerpf(2.4, c.x, gl), lerpf(.75, .80 if causerie.v else 1.15, f), lerpf(.8, c.z, gl)), k); pente = clampf(lerpf(.56, .20, f) + inclin, .10, 1.35)
 	appoint.rotation = Vector3(-.75, az + .45, 0)
 	cam.position = vise + Vector3(sin(az) * cos(pente), sin(pente), cos(az) * cos(pente)) * dist; cam.look_at(vise); cam.v_offset = lerpf(cam.v_offset, -dist * .10 if partie.amenager.visible else 0., k) # le panneau des travaux ne cache pas la scene
 	var dv := Vector3(sin(az), 0, cos(az))
@@ -344,7 +362,7 @@ func cadrer(k: float) -> void:
 		if vue_murs > 0: cache_mur = vue_murs == 2
 		if w.get("etat") == cache_mur: continue
 		w.etat = cache_mur
-		for m: MeshInstance3D in w.mailles + w.get("plus", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cache_mur else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for m: GeometryInstance3D in w.mailles + w.get("plus", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cache_mur else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 var doigts := {} # doigts poses sur la scene : numero, position
 func toucher(e: InputEvent) -> void: # deux doigts : glisser pour deplacer, pincer pour zoomer, pivoter pour tourner
 	if e is InputEventScreenTouch:
@@ -384,6 +402,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode == KEY_2: partie.vit(3)
 		elif e.physical_keycode == KEY_3: partie.vit(12)
 		elif e.physical_keycode == KEY_C: recentrer()
+		elif e.physical_keycode == KEY_V: partie.ville.telephoner()
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoomer(1. - .05 * sens.zoomer)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoomer(1. + .053 * sens.zoomer)
@@ -473,17 +492,18 @@ func essai_voisins() -> void: # controle : -- --pvoisins ; images dans --sortie=
 var foyer := Vector2(.95, .55); var suivre := false; var inclin := 0.; var glisse := false; var appui := Vector2.INF; var bouge := false
 const REGLAGES := "user://reglages.json"; var sens := {deplacer = 1., tourner = 1., zoomer = 1., doigts = 0., musique = .8, effets = 1., voix = 1., ambiance = 1., parlees = 1., qualite = 0.}
 func ajuster() -> void: Qualite.vue(get_viewport(), Qualite.niveau(sens))
-func _exit_tree() -> void: Qualite.sortir()
+func _exit_tree() -> void: Habits.recevoir(); Qualite.sortir()
 func lire_reglages() -> void:
 	var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES)) if FileAccess.file_exists(REGLAGES) else null
 	if o is Dictionary: for k: String in sens: if typeof(o.get(k)) == TYPE_FLOAT: sens[k] = clampf(o[k], 0., 3.)
 func pousser(v: Vector2) -> void: # v en metres, dans le repere de l'ecran
 	if v == Vector2.ZERO: return
-	if suivre: suivre = false; foyer = Vector2(joueur.position.x, joueur.position.z)
-	bouge = true; foyer = (foyer + v.rotated(-az)).clamp(Vector2(-7, -8), Vector2(12, 9))
+	if suivre or not ouverte_: foyer = Vector2(vise.x, vise.z) # on part de ce qu'on voit : la vue ne saute pas
+	suivre = false; ouverte_ = true; bouge = true; foyer = (foyer + v.rotated(-az)).clamp(Vector2(-10, -11), Vector2(15, 12))
 func zoomer(k: float) -> void: distV = clampf(distV * k, 2.6, 16.)
 func tourner_vue(a: float, b := 0.) -> void: azV += a * sens.tourner; inclin = clampf(inclin + b * sens.tourner, -.25, .75)
-func recentrer() -> void: suivre = true; inclin = 0.; distV = clampf(distV, 4., 9.)
+var ouverte_ := false # la vue a ete deplacee a la main : meme de loin, elle reste ou on l'a mise
+func recentrer() -> void: suivre = true; ouverte_ = false; inclin = 0.; distV = clampf(distV, 4., 9.)
 func deplacer_camera(dr: float) -> void: # ZQSD ou fleches : la camera ; A et E : tourner ; R et F : zoomer
 	if partie.bloque() or fige and photo == "": return
 	var d := Vector2.ZERO; for k: Array in [[KEY_A, -1, 0], [KEY_D, 1, 0], [KEY_W, 0, -1], [KEY_S, 0, 1]]: if Input.is_physical_key_pressed(k[0]): d += Vector2(k[1], k[2])

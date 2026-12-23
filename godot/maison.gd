@@ -28,7 +28,7 @@ func jardin() -> void:
 	for q: Vector2 in pas: var r := al.randf_range(.24, .30); var d := Moule.new(64); d.tour(M.pierre, Vector3(0, -.02, 0), [[r, 0], [r, .022], [r - .015, .03], [0, .032]], 9, 1, Basis(Vector3.UP, al.randf() * 3)); g = d.finir(s); g.position = Vector3(q.x, 0, q.y); dalles.append(g)
 	var seuil := Moule.new(65); seuil.pave(M.pierre, Vector3(0, -.06, 0), Vector3(1.4, .12, .5), .02); g = seuil.finir(s); g.position = Vector3(1.2, 0, 3.21); dalles.append(g)
 	for k in 46: # cloture
-		var x := -5.2 + k * .33; if x > 7.2 and x < 8.6: continue
+		var x := -5.2 + k * .33; if x > 7.2: continue
 		o.pave(M.blanc, Vector3(x, .36, 6.75), Vector3(.075, .74, .022), .008); if k % 6 == 0: o.pave(M.blanc, Vector3(x, .4, 6.72), Vector3(.09, .86, .09), .012)
 	for y: float in [.2, .54]: o.pave(M.blanc, Vector3(.98, y, 6.735), Vector3(12.4, .05, .025), .006)
 	o.pave(M.noyer, Vector3(2.9, .5, 5.2), Vector3(.07, 1.02, .07), .01); o.pave(M.rouge, Vector3(2.9, 1.1, 5.2), Vector3(.24, .22, .42), .07); o.pave(M.laiton, Vector3(3.03, 1.2, 5.12), Vector3(.012, .14, .03), .004); g = o.finir(s); objet("boite", "Boîte aux lettres", Vector3(2.9, .6, 5.2), Vector3(.4, 1.3, .5), Vector2(2.9, 5.75), PI)
@@ -40,5 +40,7 @@ func jardin() -> void:
 	o.finir(s); objet("mirabellier", "Mirabellier", base + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 1.2), Vector2(-.95, 4.95), -PI / 2 - .4)
 func batir() -> void:
 	var ile: bool = s.partie.sur_ile(); if ile: Ile.jardin(self)
+	elif s.partie.en_ville(): s.partie.ville.batir()
 	else: jardin()
-	objet("chemin", "Chemin du ponton" if ile else "Chemin du port", Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)
+	if not ile: s.partie.ville.rue()
+	objet("chemin", "Chemin du ponton" if ile else (Ville.LIEUX[s.partie.ville.ici()].rue if s.partie.en_ville() else "Chemin du port"), Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)

@@ -146,6 +146,8 @@ static func image_unie(c: Color) -> Texture2D:
 	return cache[c]
 func _init() -> void: charger(); add_child(sq); sq.add_child(corps); corps.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC; corps.extra_cull_margin = 1.5
 func construire() -> void:
+	var t0_ := Time.get_ticks_msec()
+	var cle_ := str(p); if faits_.has(cle_): var f: Array = faits_[cle_]; squelette(f[0], f[1]); habiller(f[2]); return
 	var P := forme(); var pieces: Array = [p.tenue, p.chaussures, p.chapeau, p.cheveux].filter(func(x: String) -> bool: return x != "") + [p.sourcils, "eyelashes01", "yeux", "dents"]; var ca := PackedByteArray(); ca.resize(P.size()); var calees := {}; var sol := 9.
 	for n: String in pieces:
 		calees[n] = caler(P, n)
@@ -160,12 +162,7 @@ func construire() -> void:
 		for i: float in o.tete: a += P[int(i)] / o.tete.size()
 		for i: float in o.bout: z += P[int(i)] / o.bout.size()
 		J.append([a, z])
-	if sq.get_bone_count() == 0:
-		for o: Dictionary in H.os:
-			rang[o.nom] = sq.get_bone_count(); sq.add_bone(o.nom)
-			if o.parent != "": sq.set_bone_parent(rang[o.nom], rang[o.parent])
-	for i in J.size(): var pa := sq.get_bone_parent(i); sq.set_bone_rest(i, Transform3D(Basis(), J[i][0] - (J[pa][0] if pa >= 0 else Vector3(0, sol, 0))))
-	sq.reset_bone_poses(); chev = J[rang.piedG][0].y - sol; hanche0 = J[0][0].y - sol; reperes(J)
+	squelette(J, sol)
 	if p.chaussures != "": # le haut des chaussures reste sous le pantalon
 		var v: PackedVector3Array = calees[p.chaussures]
 		for i in v.size():
@@ -194,6 +191,18 @@ func construire() -> void:
 	if p.origine[0] > maxf(p.origine[1], p.origine[2]): pe.albedo_color *= Color(.92, 1.06, 1.08)
 	surface(m, "base", P, pe, ca, ex, false); var vide := []; for k in EXPR.size(): vide.append(PackedVector3Array())
 	for n: String in pieces: var vis: bool = H.pieces[n].genre in ["eyebrows", "eyelashes", "teeth"]; surface(m, n, calees[n], matiere(n), tif if n == p.cheveux else PackedByteArray(), ex.map(func(d: PackedVector3Array) -> PackedVector3Array: return caler(d, n, true)) if vis else vide, true)
+	if faits_.size() > 9: faits_.erase(faits_.keys()[0])
+	faits_[cle_] = [J, sol, m]; habiller(m)
+	if "--pmesure" in OS.get_cmdline_user_args(): print("   corps modele en %d ms : %s" % [Time.get_ticks_msec() - t0_, p.tenue])
+static var faits_ := {} # corps deja modeles : les memes gens reviennent a chaque changement de lieu
+func squelette(J: Array, sol: float) -> void:
+	if sq.get_bone_count() == 0:
+		for o: Dictionary in H.os:
+			rang[o.nom] = sq.get_bone_count(); sq.add_bone(o.nom)
+			if o.parent != "": sq.set_bone_parent(rang[o.nom], rang[o.parent])
+	for i in J.size(): var pa := sq.get_bone_parent(i); sq.set_bone_rest(i, Transform3D(Basis(), J[i][0] - (J[pa][0] if pa >= 0 else Vector3(0, sol, 0))))
+	sq.reset_bone_poses(); chev = J[rang.piedG][0].y - sol; hanche0 = J[0][0].y - sol; reperes(J)
+func habiller(m: ArrayMesh) -> void:
 	corps.mesh = m; corps.skin = sq.create_skin_from_rest_transforms(); corps.skeleton = corps.get_path_to(sq) if is_inside_tree() else NodePath("..")
 # ---------- mouvements ----------
 static func echant(c: String, t: float) -> Array: # [quaternions, bassin, pied gauche, pied droit]
@@ -207,9 +216,9 @@ static func meler(a: Array, b: Array, f: float) -> Array:
 	return [q, a[1].lerp(b[1], f), a[2].lerp(b[2], f), a[3].lerp(b[3], f)]
 func lieu(b: int, G: Dictionary, h: Vector3) -> Vector3: # position d'un os a partir des orientations
 	var pa := sq.get_bone_parent(b); return h if pa < 0 else lieu(pa, G, h) + (G[pa] as Quaternion) * sq.get_bone_rest(b).origin
-func membre(G: Dictionary, h: Vector3, cu: int, ti: int, pi: int, T: Vector3, plus: Vector3) -> void: # plie deux os pour que le troisieme atteigne T
+func membre(G: Dictionary, h: Vector3, cu: int, ti: int, pi: int, T: Vector3, plus: Vector3, coude := Vector3.ZERO) -> void: # plie deux os pour que le troisieme atteigne T
 	var P := lieu(cu, G, h); var ot := sq.get_bone_rest(ti).origin; var op := sq.get_bone_rest(pi).origin; var a := ot.length(); var b := op.length(); var d := T - P; var l := clampf(d.length(), .1, (a + b) * .998); var u := d.normalized(); T = P + u * l
-	var po: Vector3 = G[cu] * (ot + plus); po = (po - u * po.dot(u)).normalized(); var ca := (a * a + l * l - b * b) / (2 * a * l); var K := u * a * ca + po * a * sqrt(maxf(0, 1 - ca * ca))
+	var po: Vector3 = G[cu] * (ot + plus) if coude == Vector3.ZERO else coude; po = (po - u * po.dot(u)).normalized(); var ca := (a * a + l * l - b * b) / (2 * a * l); var K := u * a * ca + po * a * sqrt(maxf(0, 1 - ca * ca))
 	G[cu] = vers(G[cu] * ot, K) * G[cu]; G[ti] = vers(G[ti] * op, T - P - K) * G[ti]
 static func vers(a: Vector3, b: Vector3) -> Quaternion: a = a.normalized(); b = b.normalized(); return Quaternion() if a.dot(b) > .99999 else Quaternion(a, b)
 static func base(x: Vector3, y: Vector3) -> Quaternion: x = x.normalized(); y = (y - x * x.dot(y)).normalized(); return Basis(x, y, x.cross(y)).get_rotation_quaternion()
@@ -234,6 +243,39 @@ func reperes(J: Array) -> void: # oriente chaque os cible comme son equivalent R
 			else: ref[k] = base(bout.call(n) - pos.call(n), paume)
 func jouer(c: String, f := .25) -> void: if c != clip: avant = clip; tav = t; clip = c; t = 0.; vitesse = 1.; fondu = 0. if f > 0 else 1.; dfondu = f
 var dernier := ""; var dfondu := .25; var boucle := true
+# Un geste, pour la main gauche (la droite en miroir) : poignet, direction des doigts, paume, coude, flexion des doigts, ampleur. x vers l'exterieur, y vers le haut, z vers l'avant ; assis, le dos est a z = -.45
+const GESTES := {
+	agir = [Vector3(.13, 1.04, .37), Vector3(-.2, -.12, 1.), Vector3(-.5, -.85, 0.), Vector3(.5, -1., -.3), .5, .04],
+	lire = [Vector3(.12, 1.13, .27), Vector3(-.3, .5, .8), Vector3(-.75, .4, -.3), Vector3(.5, -1., -.2), .42, .004],
+	cueillir = [Vector3(.12, 1.56, .32), Vector3(-.1, 1., .45), Vector3(-.3, -.3, 1.), Vector3(.8, -.7, -.2), .4, .07],
+	laver = [Vector3(.16, 1.62, .03), Vector3(-.6, .75, -.35), Vector3(-.8, -.6, -.1), Vector3(1., -.25, .35), .4, .03],
+	taper = [Vector3(.13, .84, .09), Vector3(-.12, -.12, 1.), Vector3(0., -1., 0.), Vector3(.6, -1., -.3), .5, .01],
+	porter = [Vector3(.15, 1.0, .3), Vector3(-.35, .1, 1.), Vector3(-.5, .85, 0.), Vector3(.5, -1., -.4), .4, .003],
+	lire_assis = [Vector3(.12, .80, -.06), Vector3(-.3, .5, .8), Vector3(-.75, .4, -.3), Vector3(.6, -1., -.2), .42, .004],
+	manger = [Vector3(.13, .78, -.02), Vector3(-.45, .05, .9), Vector3(-.3, .95, 0.), Vector3(.6, -1., -.2), .4, .004],
+	manger_debout = [Vector3(.12, 1.09, .30), Vector3(-.45, .05, .9), Vector3(-.3, .95, 0.), Vector3(.5, -1., -.3), .4, .004],
+	telephoner = [Vector3(.125, 1.47, .085), Vector3(-.12, 1., -.2), Vector3(-1., 0., -.1), Vector3(.7, -1., .3), 1.0, .004]}
+static var rangs := {} # nom d'os -> rang dans MH.os
+func gesticuler(G: Dictionary, h: Vector3, ech: float) -> void: # le poignet vise un point ; la main garde une orientation plausible au lieu de pendre ; les doigts se plient
+	if rangs.is_empty(): for k in MH.os.size(): rangs[MH.os[k]] = k
+	var g: Array = GESTES.get(dernier, GESTES.agir)
+	for k in 2:
+		if dernier == "telephoner" and k == 0: continue # l'autre main continue de parler
+		var c: String = "GD"[k]; var mi := Vector3(1. if k == 0 else -1., 1, 1); var ph := t * 3.1 + k * 2.1; var am: float = g[5]; var T: Vector3 = g[0]; var dir: Vector3 = g[1]; var pau: Vector3 = g[2]; var pli: float = g[4]
+		T += Vector3(sin(ph * .7), sin(ph), cos(ph * 1.3)) * am
+		if dernier == "cueillir": var u := smoothstep(-.4, .6, sin(t * 1.5 + k * PI)); T = Vector3(.15, 1.16, .30).lerp(T, u); dir = Vector3(-.3, .25, .9).lerp(dir, u); pau = Vector3(-.4, .9, 0).lerp(pau, u); pli = lerpf(.7, pli, u) # une main cueille, l'autre recueille
+		if k == 1 and dernier.begins_with("manger"): # la fourchette va a la bouche
+			var u := smoothstep(.2, .9, sin(t * 1.7)); T = (T + Vector3(.02, .06, 0)).lerp(lieu(rang.tete, G, h) / ech * mi - Vector3(0, siege * bas / ech, 0) + Vector3(.07, .0, .17), u); dir = Vector3(-.45, -.25, .85).lerp(Vector3(-.9, .35, -.1), u); pau = Vector3(-.5, -.8, 0).lerp(Vector3(-.1, -.3, -1.), u); pli = 1.1
+		T = T * mi * ech; T.y += siege * bas; dir = (dir * mi).normalized(); pau = (pau * mi).normalized(); var bm: int = rang["main" + c]; var avant_: Quaternion = G[bm]
+		membre(G, h, rang["bras" + c], rang["avant" + c], bm, lieu(bm, G, h).lerp(T, kg), Vector3.ZERO, g[3] * mi)
+		var b := base(dir, pau); var axe := dir.cross(pau).normalized(); G[bm] = avant_.slerp((b * ref[rangs["main" + c]].inverse()).normalized(), kg); var suit: Quaternion = G[bm] * avant_.inverse()
+		for d in range(1, 6):
+			for n in range(1, 4):
+				var nom := "doigt%d%d%s" % [d, n, c]; var o: int = rang[nom]
+				if d == 1: G[o] = suit * G[o]; continue
+				var a: float = pli * [.5, 1.35, 1.9][n - 1] * (1. + .07 * (d - 3)); if dernier == "taper" and n == 1: a += .22 * maxf(0., sin(t * 13. + d * 2.3 + k * 1.7))
+				G[o] = (suit * G[o]).slerp((Quaternion(axe, a) * b * ref[rangs[nom]].inverse()).normalized(), kg)
+	var pen := Quaternion(Vector3.RIGHT, {cueillir = -.24, laver = .12, telephoner = .0}.get(dernier, .24) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
 static func duree(c: String) -> float: return MH.clips[CLIPS[c]][2]
 var geste := ""; var kg := 0.; var siege := 0.0; var bas := 0.0; const UNE := ["assoir", "lever"]
 func lire(c: String, u: float) -> Array:
@@ -241,7 +283,7 @@ func lire(c: String, u: float) -> Array:
 	var T := fmod(u, L); var e := echant(c, T); if c != "marche" and T > L - .5: e = meler(e, echant(c, 0), smoothstep(L - .5, L, T))
 	return e
 func _process(dt: float) -> void:
-	if ref.is_empty(): return
+	if ref.is_empty() or not is_visible_in_tree(): return # personne ne regarde : on ne calcule rien
 	t += dt * vitesse; if clip in UNE and t >= duree(clip): jouer("assis" if clip == "assoir" else "idle", .35)
 	var e := lire(clip, t); if fondu < 1.: fondu = minf(1, fondu + dt / dfondu); e = meler(lire(avant, tav), e, smoothstep(0, 1, fondu))
 	var but := 0.; var av := t / duree(clip)
@@ -255,13 +297,7 @@ func _process(dt: float) -> void:
 		if bas > .01: var m := lieu(rang["main" + c], G, h); membre(G, h, rang["bras" + c], rang["avant" + c], rang["main" + c], m + Vector3((.015 if k == 0 else -.015), .075, .02) * bas, Vector3.ZERO)
 	kg = lerpf(kg, 0. if geste == "" else 1., 1 - exp(-dt * 7))
 	if geste != "": dernier = geste
-	if kg > .01: # gestes : les mains visent un point devant le corps, la tete suit
-		var hau: float = {agir = 1.0, lire = 1.13, cueillir = 1.62, laver = 1.55, taper = .93, porter = 1.0, lire_assis = .88, manger = .84, manger_debout = 1.08}.get(dernier, 1.); var av_: float = {agir = .40, lire = .30, cueillir = .34, laver = .10, taper = .42, porter = .34, lire_assis = .34, manger = .36, manger_debout = .32}.get(dernier, .35); var am: float = {lire = .004, taper = .012, porter = .003, lire_assis = .004, manger = .005, manger_debout = .005}.get(dernier, .045)
-		for k in 2:
-			var c: String = "GD"[k]; var s := 1. if k == 0 else -1.; var ph := t * 3.1 + k * 2.1; var T := Vector3(s * (.10 + am * sin(ph * .7)), hau + am * sin(ph) - siege * -bas, av_ + am * cos(ph * 1.3)) * ech; T.y -= 0.
-			if k == 1 and dernier.begins_with("manger"): T = T.lerp(Vector3(-.03, 1.16 if dernier == "manger" else 1.46, .19) * ech, smoothstep(.2, .9, sin(t * 1.7))) # la main va a la bouche
-			membre(G, h, rang["bras" + c], rang["avant" + c], rang["main" + c], lieu(rang["main" + c], G, h).lerp(T, kg), Vector3(s * .02, -.05, -.05))
-		var pen := Quaternion(Vector3.RIGHT, (-.22 if dernier in ["cueillir", "laver"] else .26) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
+	if kg > .01: gesticuler(G, h, ech)
 	for b: int in G: var pa := sq.get_bone_parent(b); sq.set_bone_pose_rotation(b, G[b] if pa < 0 else (G[pa] as Quaternion).inverse() * G[b])
 	for c in ["G", "D"]: # la torsion du poignet se repartit dans l'avant-bras
 		var l := sq.get_bone_pose_rotation(rang["main" + c]); var ax := sq.get_bone_rest(rang["main" + c]).origin.normalized(); var d := ax * Vector3(l.x, l.y, l.z).dot(ax); var tw := Quaternion(d.x, d.y, d.z, l.w); if tw.length() > .01: sq.set_bone_pose_rotation(rang["tors" + c], Quaternion().slerp(tw.normalized(), .5))

@@ -18,14 +18,16 @@ func grille(l: Dictionary, base: int, nx: int, ny: int) -> void:
 # Bloc aux aretes adoucies. gonfle : rembourrage ; droit : motif jamais tourne
 func pave(mat: Material, centre: Vector3, t: Vector3, r := 0.006, ech := 1.0, rot := Basis(), gonfle := 0.0, droit := false) -> void:
 	var l := lot(mat, gonfle != 0.0); var a := t * 0.5; r = minf(r, minf(a.x, minf(a.y, a.z)) * 0.98); var inn := a - Vector3.ONE * r
-	var dec := Vector2.ZERO if droit else Vector2(alea.randf(), alea.randf()) * 5.0; var pas := 3 if r > 0.02 else 2
+	var dec := Vector2.ZERO if droit else Vector2(alea.randf(), alea.randf()) * 5.0; var pas := 3 if r > .02 else (2 if r > .008 else 1); var plat := r <= .0025 and gonfle == 0. # une arete d'un millimetre ne se voit pas : 12 triangles au lieu de 108
+	if plat: r = 0.; inn = a
 	for ax in 3:
 		for s: float in [-1.0, 1.0]:
-			var i := (ax + 1) % 3; var j := (ax + 2) % 3; var ci := coupes(a[i], r, pas, gonfle != 0.0); var cj := coupes(a[j], r, pas, gonfle != 0.0); var base := l.v.size() as int
+			var i := (ax + 1) % 3; var j := (ax + 2) % 3; var ci := coupes(a[i], r, 0 if plat else pas, gonfle != 0.0); var cj := coupes(a[j], r, 0 if plat else pas, gonfle != 0.0); var base := l.v.size() as int
 			for vj: float in cj:
 				for vi: float in ci:
 					var p := Vector3.ZERO; p[ax] = s * a[ax]; p[i] = vi; p[j] = vj
-					var c := p.clamp(-inn, inn); var n := (p - c).normalized(); var q := c + n * r
+					var c := p.clamp(-inn, inn); var n := (p - c).normalized(); if plat: n[ax] = s
+					var q := c + n * r
 					if gonfle != 0.0:
 						var k := pow(maxf(0, 1.0 - pow(vi / a[i], 2)), 0.6) * pow(maxf(0, 1.0 - pow(vj / a[j], 2)), 0.6)
 						q[ax] += s * gonfle * k * minf(1.0, minf(a[i], a[j]) / 0.2) * (1.0 + 0.12 * sin(vi * 17.0 + dec.x) * sin(vj * 14.0 + dec.y))
@@ -37,7 +39,7 @@ func pave(mat: Material, centre: Vector3, t: Vector3, r := 0.006, ech := 1.0, ro
 					l.u.append((Vector2(monde[h], -monde[v]) if droit else Vector2(q[h], q[v])) / ech + dec)
 			grille(l, base, ci.size(), cj.size())
 func coupes(a: float, r: float, pas: int, dense: bool) -> PackedFloat32Array:
-	var o := PackedFloat32Array()
+	var o := PackedFloat32Array(); if pas == 0: o.append(-a); o.append(a); return o
 	for k in pas + 1: o.append(-a + r * k / pas)
 	if dense: for k in range(1, 12): o.append(lerpf(-a + r, a - r, k / 12.0))
 	for k in pas + 1: o.append(a - r + r * k / pas)
