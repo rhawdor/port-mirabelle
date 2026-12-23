@@ -1,4 +1,27 @@
-Port-Mirabelle utilise les éléments suivants.
+PORT-MIRABELLE (code, meubles, textures, sons, musiques, image de titre)
+MIT License
+
+Copyright (c) 2026 rhawdor
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Port-Mirabelle utilise aussi les éléments suivants.
 
 GODOT ENGINE - https://godotengine.org/license (licence MIT)
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
@@ -12,5 +35,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Les composants tiers de Godot sont listés sur https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt
 
-PERSONNAGES - données MakeHuman (CC0)
+PERSONNAGES (corps, peaux, cheveux, vêtements) - données MakeHuman, CC0 1.0
+Data Collection AB, Joel Palmius, Jonas Hauquier. Coiffures bob01 et bob02, sourcils eyebrow009 à eyebrow011 : « Doctor Hell ».
+https://static.makehumancommunity.org/ - https://creativecommons.org/publicdomain/zero/1.0/
+
 MOUVEMENTS - Microsoft Rocketbox (MIT), voir humains/LICENCE_ROCKETBOX.md
+
+VOIX - synthèse vocale Qwen3-TTS (modèle sous licence Apache 2.0), voix inventées
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+
+INSTALLATEUR WINDOWS - NSIS (zlib/libpng), https://nsis.sourceforge.io/License

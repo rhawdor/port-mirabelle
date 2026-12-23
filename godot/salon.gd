@@ -30,12 +30,13 @@ func _ready() -> void:
 	var feu := uni(Color(.10, .22, .07), .6); feu.cull_mode = BaseMaterial3D.CULL_DISABLED; feu.backlight_enabled = true; feu.backlight = Color(.12, .22, .04)
 	M = {sol = pbr("parquet", Color(1.18, 1.12, 1.05), .95), noyer = pbr("noyer", Color(1.15, 1.1, 1.05)), clair = pbr("noyer", Color(2.1, 2.0, 1.75)), papier = pbr("papier", Color(1.12, 1.12, 1.08)), blanc = pbr("platre", Color(1.02, 1.01, .98), .55, .4), platre = pbr("platre"), canape = tissu(Color(.10, .235, .27)), fauteuil = tissu(Color(.80, .66, .46)), coussinA = tissu(Color(.78, .42, .12)), coussinB = tissu(Color(.86, .80, .68)), coussinC = tissu(Color(.50, .13, .10)), laiton = uni(Color(.78, .57, .26), .28, 1.0), verre = verre, voile = voil, feuille = feu, noir = uni(Color(.03, .03, .035), .35), faience = uni(Color(.88, .85, .78), .16), terre = uni(Color(.52, .24, .13), .8), bleu = uni(Color(.10, .22, .36), .2), page = uni(Color(.86, .81, .69), .9), herbe = pbr("herbe")}
 	M.herbe.uv1_scale = Vector3(.5, .5, 1)
-	maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); maison.batir(); plan.construire(); dehors(); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
+	maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); Meubles.base = Ile.MEUBLES if partie.sur_ile() else Meubles.DEPART; plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); maison.batir(); plan.construire(); dehors(); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
 	visites.salon = self; perso(); peupler(); interface(); add_child(visites); visites.demarrer(); if visites.chez("gus"): voisins.gus.poser_assis()
 	if partie.P.pos.size() == 2 and libre(Vector2(partie.P.pos[0], partie.P.pos[1])): joueur.position = Vector3(partie.P.pos[0], 0, partie.P.pos[1])
 	sons = Sons.new(); sons.salon = self; add_child(sons)
 	degager_gens(); add_child(gi); lire_reglages(); Qualite.entrer(sens, REGLAGES); Qualite.jouer(); Qualite.appliquer(self); get_viewport().size_changed.connect(ajuster); cuire()
-	sonde.size = Vector3(LX * 2 + .3, H + .5, LZ * 2 + .3); sonde.position = Vector3(0, 1.3, 0); sonde.box_projection = true; sonde.interior = true; sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; sonde.intensity = .8; sonde.enable_shadows = true; add_child(sonde)
+	sonde.size = Vector3(LX * 2 + .3, H + .5, LZ * 2 + .3); sonde.position = Vector3(0, 1.3, 0); if partie.sur_ile(): sonde.position = Ile.SONDE[0]; sonde.size = Ile.SONDE[1]
+	sonde.box_projection = true; sonde.interior = true; sonde.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; sonde.intensity = .8; sonde.enable_shadows = true; add_child(sonde)
 	lire_reglages(); foyer = Vector2(joueur.position.x, joueur.position.z); suivre = fige or "--ppartie" in OS.get_cmdline_user_args(); add_child(cam); cam.fov = 34; cam.near = .05; cadrer(1.0); cam.make_current(); heure(false)
 	if photo != "": fige = true; seance()
 	if "--pplans" in OS.get_cmdline_user_args(): essai_plans()
@@ -54,6 +55,7 @@ func _ready() -> void:
 	if "--ppartie" in OS.get_cmdline_user_args(): essai_partie()
 	if "--pvoisins" in OS.get_cmdline_user_args(): essai_voisins()
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
+	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
 
 func lumiere() -> void:
@@ -88,25 +90,31 @@ func abat(o: Moule, p: Vector3, r0: float, r1: float, h: float) -> void: # tous 
 	if abats.is_empty(): var n := tissu(Color(.95, .85, .66)); n.cull_mode = BaseMaterial3D.CULL_DISABLED; n.emission_enabled = true; n.emission = Color(1., .60, .28); n.emission_energy_multiplier = 0.; n.emission_texture = tex("toile_c"); abats.append(n)
 	o.tour(abats[0], p, [[r0, 0], [r1, h]], 48); for q: Array in [[r0, 0.], [r1, h]]: o.tour(M.coussinB, p + Vector3(0, q[1], 0), [[q[0] - .003, -.006], [q[0] + .004, -.006], [q[0] + .004, .006], [q[0] - .003, .006]], 48)
 func dehors() -> void:
-	var o := Moule.new(16); o.pave(M.herbe, Vector3(0, -.23, 0), Vector3(60, .2, 44), .01, 1, Basis(), 0, true); var g := o.finir(self); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	var mer := uni(Color(.05, .16, .22), .12); var q := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(3000, 3000); pl.material = mer; q.mesh = pl; q.position.y = -4; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(q)
+	var ile: bool = partie.sur_ile(); if ile: Ile.terrain(self)
+	else: var o := Moule.new(16); o.pave(M.herbe, Vector3(0, -.23, 0), Vector3(60, .2, 44), .01, 1, Basis(), 0, true); var g := o.finir(self); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var mer := uni(Color(.05, .16, .22), .12); var q := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(3000, 3000); pl.material = mer; q.mesh = pl; q.position.y = Ile.MER if ile else -4.; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(q)
+	var loin := construire_phare(Vector3(-100, -4, -260)); phare_ = loin[0]; faisceau = loin[1] # celui de Port-Mirabelle
+	if ile or partie.P.f.has("carte"): phare_ile = construire_phare(Ile.PHARE if ile else Vector3(95, -4, -330), M.bleu)
+	if ile: return
 	var h := Moule.new(17); var al := RandomNumberGenerator.new(); al.seed = 3
 	for k in 900: var cote := k % 2; var u := al.randf_range(-7, 7); var c := Vector3(u, al.randf_range(-.1, .75), -8.5 + al.randf_range(-.5, .5)) if cote else Vector3(-10 + al.randf_range(-.5, .5), al.randf_range(-.1, .6), u); feuille(h, M.feuillage, c, Vector3(al.randf_range(-1, 1), al.randf_range(0, 1), al.randf_range(-1, 1)), .4, .13, .3)
-	construire_phare(); var hh := h.finir(self); hh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var hh := h.finir(self); hh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
-func construire_phare() -> void:
-	phare_ = Node3D.new(); add_child(phare_); phare_.position = Vector3(-100, -4, -260); var o := Moule.new(18); var roc: Material = maison.teinte(Color(.30, .28, .26), .95); var al := RandomNumberGenerator.new(); al.seed = 6
+var phare_ile := [] # [noeud, faisceau]
+func construire_phare(ou: Vector3, bande: Material = M.rouge) -> Array:
+	var phare := Node3D.new(); add_child(phare); phare.position = ou; var o := Moule.new(18); var roc: Material = maison.teinte(Color(.30, .28, .26), .95); var al := RandomNumberGenerator.new(); al.seed = 6
 	for k in 30: var a := al.randf() * TAU; var d := al.randf_range(1., 8.); o.pave(roc, Vector3(cos(a) * d, .2 - d * .12, sin(a) * d), Vector3(al.randf_range(2.5, 5.), al.randf_range(1.6, 3.2), al.randf_range(2.5, 5.)), .5, 4., Basis.from_euler(Vector3(al.randf_range(-.3, .3), al.randf() * 3, al.randf_range(-.3, .3))))
-	for k in 6: var r0 := 2.5 - k * .16; o.tour(M.rouge if k % 2 else M.blanc, Vector3(0, 1.2 + k * 2.3, 0), [[r0, 0], [r0 - .16, 2.3]], 40)
+	for k in 6: var r0 := 2.5 - k * .16; o.tour(bande if k % 2 else M.blanc, Vector3(0, 1.2 + k * 2.3, 0), [[r0, 0], [r0 - .16, 2.3]], 40)
 	o.tour(M.blanc, Vector3(0, 15., 0), [[1.55, 0], [2.4, .3], [2.4, .5], [0, .5]], 40); for k in 20: var a := k * TAU / 20; o.tour(M.noir, Vector3(cos(a) * 2.3, 15.5, sin(a) * 2.3), [[.03, 0], [.03, 1.]], 6)
 	for y: float in [15.95, 16.5]: o.tour(M.noir, Vector3(0, y, 0), [[2.27, 0], [2.34, .03], [2.27, .06], [2.2, .03], [2.27, 0]], 40)
 	for k in 8: var a := k * TAU / 8; o.tour(M.noir, Vector3(cos(a) * 1.3, 15.5, sin(a) * 1.3), [[.05, 0], [.05, 2.2]], 6)
-	o.tour(M.rouge, Vector3(0, 17.7, 0), [[1.65, 0], [1.5, .25], [.7, 1.1], [.12, 1.4], [.12, 1.8], [0, 1.9]], 32); o.pave(M.noyer, Vector3(.6, 2.3, 2.35), Vector3(1.0, 2.1, .3), .05); for y: float in [6., 10.]: o.pave(M.noir, Vector3(.5, y, 2.2 - y * .06), Vector3(.5, .8, .3), .05)
-	var g := o.finir(phare_, false); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	faisceau = Node3D.new(); phare_.add_child(faisceau); faisceau.position.y = 16.6; faisceau.visible = false; var boule := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .85; sp.height = 1.7; boule.mesh = sp; boule.material_override = maison.lueur(Color(1., .86, .55), 6.); boule.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; faisceau.add_child(boule)
+	o.tour(bande, Vector3(0, 17.7, 0), [[1.65, 0], [1.5, .25], [.7, 1.1], [.12, 1.4], [.12, 1.8], [0, 1.9]], 32); o.pave(M.noyer, Vector3(.6, 2.3, 2.35), Vector3(1.0, 2.1, .3), .05); for y: float in [6., 10.]: o.pave(M.noir, Vector3(.5, y, 2.2 - y * .06), Vector3(.5, .8, .3), .05)
+	var g := o.finir(phare, false); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var feux := Node3D.new(); phare.add_child(feux); feux.position.y = 16.6; feux.visible = false; var boule := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .85; sp.height = 1.7; boule.mesh = sp; boule.material_override = maison.lueur(Color(1., .86, .55), 6.); boule.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; feux.add_child(boule)
 	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled; uniform float force = 1.; varying float loin; void vertex() { loin = UV.y; } void fragment() { float b = abs(dot(NORMAL, VIEW)); ALBEDO = vec3(1., .84, .55) * force; ALPHA = pow(1. - loin, 1.6) * b * b * .55; }"
 	var mt := ShaderMaterial.new(); mt.shader = sh; for c: float in [-1., 1.]:
-		var f := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.height = 90; cy.top_radius = .5; cy.bottom_radius = 7.; cy.cap_top = false; cy.cap_bottom = false; f.mesh = cy; f.material_override = mt; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.rotation.z = c * PI / 2; f.position.x = c * 45; faisceau.add_child(f)
+		var f := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.height = 90; cy.top_radius = .5; cy.bottom_radius = 7.; cy.cap_top = false; cy.cap_bottom = false; f.mesh = cy; f.material_override = mt; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.rotation.z = c * PI / 2; f.position.x = c * 45; feux.add_child(f)
+	return [phare, feux]
 var feu_: Node3D
 func montrer_feu(ou: Vector3, on: bool, dv := Vector2.INF) -> void:
 	if not on:
@@ -174,7 +182,7 @@ func preparer_chemins() -> void:
 	reliees.resize(CASES.size.x * CASES.size.y); reliees.fill(0); var d := pres(Maison.PORTAIL); var file: Array[Vector2i] = [d]; reliees[case_(d)] = 1 # ce qu'on atteint depuis le portail
 	while not file.is_empty():
 		var c: Vector2i = file.pop_back(); for v: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: var q := c + v; if CASES.has_point(q) and reliees[case_(q)] == 0 and not grilleN.is_point_solid(q): reliees[case_(q)] = 1; file.append(q)
-	coins_ = Voisin.COINS.filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
+	coins_ = (Ile.COINS if partie.sur_ile() else Voisin.COINS).filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
 func case_(c: Vector2i) -> int: return (c.y - CASES.position.y) * CASES.size.x + c.x - CASES.position.x
 func relie(p: Vector2) -> bool: return voisine(p, func(c: Vector2i) -> bool: return reliees[case_(c)] == 1) != Vector2i.MAX # accessible a pied, a une demi-case pres
 func voisine(p: Vector2, bon: Callable) -> Vector2i: # la case voulue, ou celle d'a cote
@@ -214,7 +222,7 @@ func pres(p: Vector2) -> Vector2i:
 	return b
 func aller(p: Vector2, quoi := "") -> void:
 	lever(); liberer(); but = quoi; chemin = trouver(Vector2(joueur.position.x, joueur.position.z), p, joueur)
-func lever() -> void: if assis: assis = false; place = 0.; joueur.jouer("lever", .25); joueur.vitesse = 1.7
+func lever() -> void: if assis: assis = false; place = 0.; joueur.position.y = 0.; joueur.jouer("lever", .25); joueur.vitesse = 1.7
 
 func interface() -> void:
 	cadre_aide = PanelContainer.new(); cadre_aide.visible = false; partie.add_child(cadre_aide); partie.visible = photo == "" and not "--pplans" in OS.get_cmdline_user_args(); add_child(partie)
@@ -255,7 +263,8 @@ func reprendre(id: String, pose: String) -> void: # fin d'une action : on se rem
 		"parler": joueur.jouer("idle", .3)
 func _process(dt: float) -> void:
 	var tic := Time.get_ticks_usec(); var dr := clampf((tic - reel) / 1e6, 0., .1); reel = tic
-	deplacer_camera(dr); faisceau.visible = partie.P.f.has("coffret") and (jourv < .6 or scene_ != ""); faisceau.rotation.y += dr * .75; if feu_: (feu_.get_child(2) as OmniLight3D).light_energy = randf_range(.6, 1.3)
+	deplacer_camera(dr); faisceau.visible = partie.P.f.has("coffret") and (jourv < .6 or scene_ != ""); faisceau.rotation.y += dr * .75; if not phare_ile.is_empty(): phare_ile[1].visible = partie.P.f.has("feu_ile") and (jourv < .6 or scene_ != "") or scene_ in ["ile", "deux"] and partie.rn.text != "Odette"; phare_ile[1].rotation.y -= dr * .6
+	if feu_: (feu_.get_child(2) as OmniLight3D).light_energy = randf_range(.6, 1.3)
 	if partie.actif and not fige: visites.suivre()
 	for w: Voisin in voisins.values(): if not fige: w.vie(dt)
 	if partie.actif: suivre_heure()
@@ -314,7 +323,7 @@ var duo := false; var foyer_avant := Vector2.ZERO; var suivre_avant := false
 func cadrer_duo(p: Vector2, w: Voisin) -> void: # la camera se met de profil, du cote le plus proche
 	if not duo: duo = true; foyer_avant = foyer; suivre_avant = suivre; suivre = false; bouge = false; foyer = (p + w.ici()) / 2; var a := atan2(w.position.x - p.x, w.position.z - p.y) + PI / 2; azV = az + wrapf(a - az, -PI, PI) if absf(wrapf(a - az, -PI, PI)) < PI / 2 else az + wrapf(a + PI - az, -PI, PI); distV = 4.3
 var scene_ := "" # vue fixe pendant un recit
-const PLANS := {phare = [Vector3(-79, 3.5, -212), Vector3(-97, 6.5, -260), 34.]}
+const PLANS := {phare = [Vector3(-79, 3.5, -212), Vector3(-97, 6.5, -260), 34.], ile = [Vector3(9., 3.2, 15.), Vector3(-9.5, 7.4, -13.), 38.], ponton = [Vector3(27., 4.2, 17.), Vector3(4., 1.6, 0.), 36.], deux = [Vector3(3., 11., 14.), Vector3(-22., 10.5, -50.), 40.]}
 var phare_: Node3D; var faisceau: Node3D
 func cadrer(k: float) -> void:
 	if scene_ != "": var q: Array = PLANS[scene_]; cam.look_at_from_position(q[0], q[1]); cam.fov = q[2]; return
@@ -742,7 +751,7 @@ func essai_coince() -> void: # controle : -- --pcoince --moitie=N [--face] : per
 		if partie.vitesse != 3: partie.vit(3)
 		if partie.heure() > 22.: partie.P.t += 540.
 		for k: String in partie.P.b: partie.P.b[k] = 80.
-		if chemin.is_empty() and randf() < .01: aller(Voisin.COINS.pick_random()[0])
+		if chemin.is_empty() and randf() < .01: aller(coins_.pick_random()[0])
 		for id: String in voisins.keys() + ["moi"]:
 			var q: Vector2 = Vector2(joueur.position.x, joueur.position.z) if id == "moi" else voisins[id].ici()
 			var pres_ := centres.any(func(c: Vector2) -> bool: return c.distance_to(q) < .75); der[id] = der.get(id, 0.) + dt if pres_ else 0.; pire[id] = maxf(pire.get(id, 0.), der[id])

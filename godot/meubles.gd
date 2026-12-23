@@ -1,7 +1,7 @@
 class_name Meubles extends RefCounted
 # Catalogue unique : meubles d'Odette et nouveautes. Chaque modele est bati a l'origine, dos vers -Z, devant vers +Z
 # nom, prix, emprise au sol, charme, acces (distance devant, ou points au choix), rayon, genre, role, hauteur (plateau d'un meuble, ou objet mural)
-const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin"]
+const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin", "Trésors de l’île"]
 const C := {
 	canape = ["Vieux canapé", 180, Vector2(2.2, .95), 6, .65, "Salon", "", "canape"], bergere = ["Fauteuil d’Odette", 95, Vector2(1., 1.), 5, .66, "Salon", "", "fauteuil"], fauteuil = ["Fauteuil club", 130, Vector2(.84, .84), 12, .78, "Salon", "", ""],
 	table_b = ["Table basse", 70, Vector2(1.36, .84), 5, 0., "Salon", "", "", .4225], buffet = ["Buffet", 110, Vector2(1.32, .5), 6, 0., "Salon", "", "", .72], biblio = ["Bibliothèque", 160, Vector2(1.8, .4), 9, .65, "Salon", "", "biblio"], telephone = ["Téléphone", 45, Vector2(.38, .38), 2, .52, "Salon", "", "telephone"], radio = ["Radio d’Odette", 0, Vector2(.54, .25), 6, .68, "Unique", "pose", "radio"],
@@ -13,7 +13,14 @@ const C := {
 	tapis_o = ["Tapis d’Odette", 90, Vector2(3.3, 2.2), 8, 0., "Décoration", "plat", ""], tapis = ["Tapis bleu", 85, Vector2(2.0, 1.4), 14, 0., "Décoration", "plat", ""], tapis_c = ["Tapis de chambre", 45, Vector2(1.9, 1.25), 5, 0., "Décoration", "plat", ""], tableau = ["Petite marine", 40, Vector2(.70, .035), 5, 0., "Décoration", "mur", "", .54], tableau_g = ["Grande marine", 75, Vector2(1.06, .035), 9, 0., "Décoration", "mur", "", .78], horloge = ["Horloge", 35, Vector2(.36, .06), 5, 0., "Décoration", "mur", "", .36],
 	yucca = ["Plante d’Odette", 55, Vector2(.42, .42), 7, .65, "Décoration", "", ""], plante = ["Grande plante", 48, Vector2(.46, .46), 9, .65, "Décoration", "", ""], fleurs = ["Guéridon fleuri", 58, Vector2(.42, .42), 11, .6, "Décoration", "", ""], vase = ["Bouquet", 20, Vector2(.18, .18), 4, 0., "Décoration", "pose", ""], maquette = ["Phare miniature", 75, Vector2(.34, .34), 13, .6, "Décoration", "", ""],
 	liseuse = ["Grand lampadaire", 70, Vector2(.42, .42), 5, .72, "Éclairage", "", "lampe"], lampadaire = ["Lampadaire", 64, Vector2(.36, .36), 9, .6, "Éclairage", "", "lampe"], lampe_t = ["Lampe de table", 35, Vector2(.30, .30), 4, .68, "Éclairage", "pose", "lampe"], suspension = ["Suspension", 40, Vector2(.34, .34), 4, 0., "Éclairage", "plafond", ""], applique = ["Applique", 30, Vector2(.18, .16), 4, 0., "Éclairage", "mur", "", .3],
-	banc = ["Banc de jardin", 90, Vector2(1.3, .55), 10, .62, "Jardin", "", ""], barbecue = ["Barbecue", 140, Vector2(.58, .50), 8, .65, "Jardin", "", ""], bac = ["Bac fleuri", 40, Vector2(.9, .34), 7, 0., "Jardin", "", ""], gnome = ["Gnome assoiffé", 35, Vector2(.30, .30), 7, .55, "Jardin", "", ""], flamant = ["Flamant rose", 40, Vector2(.34, .30), 6, .55, "Jardin", "", ""]}
+	banc = ["Banc de jardin", 90, Vector2(1.3, .55), 10, .62, "Jardin", "", ""], barbecue = ["Barbecue", 140, Vector2(.58, .50), 8, .65, "Jardin", "", ""], bac = ["Bac fleuri", 40, Vector2(.9, .34), 7, 0., "Jardin", "", ""], gnome = ["Gnome assoiffé", 35, Vector2(.30, .30), 7, .55, "Jardin", "", ""], flamant = ["Flamant rose", 40, Vector2(.34, .30), 6, .55, "Jardin", "", ""],
+	poele = ["Poêle à bois", 260, Vector2(.62, .56), 16, .72, "Trésors de l’île", "", ""], hamac = ["Hamac de pont", 150, Vector2(2.1, .8), 14, .72, "Trésors de l’île", "", ""], malle = ["Malle de marin", 95, Vector2(1., .54), 10, .62, "Trésors de l’île", "", "", .56],
+	sabot = ["Baignoire sabot", 420, Vector2(1.6, .78), 22, .72, "Trésors de l’île", "", ""], barometre = ["Baromètre", 70, Vector2(.30, .06), 10, 0., "Trésors de l’île", "mur", "", .62], longue_vue = ["Longue-vue", 340, Vector2(.72, .72), 22, .72, "Trésors de l’île", "", ""], globe = ["Grand globe", 210, Vector2(.62, .62), 17, .68, "Trésors de l’île", "", ""],
+	juke = ["Juke-box", 640, Vector2(.86, .56), 28, .8, "Trésors de l’île", "", ""], fresnel = ["Lampe de Fresnel", 460, Vector2(.52, .52), 25, .68, "Trésors de l’île", "", "lampe"], planetaire = ["Planétaire de Basile", 780, Vector2(1., 1.), 34, .85, "Trésors de l’île", "", ""], bain = ["Bain nordique", 980, Vector2(1.7, 1.7), 36, 1.12, "Trésors de l’île", "", ""]}
+const DEBLOQUE := {poele = 2, hamac = 2, malle = 2, sabot = 3, barometre = 3, longue_vue = 4, globe = 4, juke = 5, fresnel = 5, planetaire = 6, bain = 6} # missions du chapitre deux a accomplir avant de pouvoir l'acheter
+static func bloque(id: String, m: int) -> String: # titre de la mission qui le debloque ; vide : en vente
+	return "" if m >= Partie.CH2 + int(DEBLOQUE.get(id, -Partie.CH2)) else Chapitre2.MISSIONS[DEBLOQUE[id] - 1].titre
+static func nouveautes(m: int) -> Array: return DEBLOQUE.keys().filter(func(k: String) -> bool: return Partie.CH2 + DEBLOQUE[k] == m) # ce que cette etape vient d'ouvrir
 const HAUTS := ["biblio", "frigo", "armoire"] # dos au mur, ils disparaissent avec lui
 const TEINTES := {canard = ["Canard", Color(.10, .235, .27)], moutarde = ["Moutarde", Color(.72, .44, .10)], brique = ["Brique", Color(.50, .15, .10)], sauge = ["Sauge", Color(.36, .46, .30)], marine = ["Marine", Color(.09, .15, .30)], rose = ["Vieux rose", Color(.66, .38, .38)], prune = ["Prune", Color(.36, .20, .30)], sable = ["Sable", Color(.80, .66, .46)], gris = ["Gris", Color(.38, .39, .41)]}
 const TEINTABLES := ["canape", "bergere", "chaise", "lit", "tapis_c", "tapis_b", "fauteuil"]
@@ -22,15 +29,16 @@ const DEPART := [["tapis_o", -1., .15, 0.], ["canape", -1., -2.1, 0.], ["bergere
 	["lit", 7.55, 1.78, -PI / 2], ["chevet", 8.38, .80, -PI / 2], ["lampe_t", 8.37, .80, -PI / 2], ["bureau", 5.3, .66, 0.], ["tapis_c", 5.35, 1.78, 0.], ["suspension", 5.6, 1.5, 0.]]
 var s: Node3D; var M: Dictionary; var mailles := {}; var tons := {}
 func _init(salon: Node3D) -> void: s = salon; M = s.M
-static func depart() -> Array: # v : vient d'Odette, ne se revend presque rien
+static var base := DEPART # meubles d'origine de la maison ou l'on est
+static func depart(liste := DEPART, u0 := 9001) -> Array: # v : etait deja la, ne se revend presque rien
 	var l := []
-	for q: Array in DEPART:
-		var m := {u = 9001 + l.size(), id = q[0], x = q[1], z = q[2], r = q[3], v = 1}; l.append(m)
+	for q: Array in liste:
+		var m := {u = u0 + l.size(), id = q[0], x = q[1], z = q[2], r = q[3], v = 1}; l.append(m)
 		if q.size() > 4: m.y = q[4]
 	return l
 static func charme(l: Array) -> float: # au-dela de la maison d'origine
 	var n := 0.; for m: Dictionary in l: n += float(C[m.id][3]) if C.has(m.id) else 0.
-	for q: Array in DEPART: n -= float(C[q[0]][3])
+	for q: Array in base: n -= float(C[q[0]][3])
 	return n
 static func genre(id: String) -> String: return C[id][6]
 static func role(id: String) -> String: return C[id][7] if C.has(id) else ""
@@ -56,7 +64,7 @@ func piece(id: String, c: String, ou: Node) -> MeshInstance3D: # un maillage n'e
 	var k := id + ":" + c; if not mailles.has(k): var o := Moule.new(200 + C.keys().find(id)); dessiner(o, id, c); mailles[k] = o.maille()
 	var g := MeshInstance3D.new(); g.mesh = mailles[k]; g.gi_mode = GeometryInstance3D.GI_MODE_STATIC; ou.add_child(g); return g
 func lumiere(id: String, g: Node3D) -> OmniLight3D:
-	var q: Array = {liseuse = [1.5, 2.6, 6.5], lampadaire = [1.5, .9, 3.4], lampe_t = [.34, 1.6, 3.6], suspension = [-.02, 1.4, 3.6], applique = [.1, .9, 3.2]}.get(id, []); if q.is_empty(): return null
+	var q: Array = {liseuse = [1.5, 2.6, 6.5], lampadaire = [1.5, .9, 3.4], lampe_t = [.34, 1.6, 3.6], suspension = [-.02, 1.4, 3.6], applique = [.1, .9, 3.2], fresnel = [1.16, 3., 7.], poele = [.62, 1.3, 3.2]}.get(id, []); if q.is_empty(): return null
 	var l := OmniLight3D.new(); l.position = Vector3(0, q[0], .12 if id == "applique" else 0.); l.light_color = Color(1., .68, .38); l.set_meta("e", q[1]); l.omni_range = q[2]; l.omni_attenuation = 1.3; l.light_size = .06; l.shadow_bias = .04; l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID; g.add_child(l); return l
 func pied(o: Moule, m: Material, x: float, z: float, h: float, r := .02) -> void: o.tour(m, Vector3(x, 0, z), [[0, 0], [r * .6, 0], [r, h]], 14)
 func bouton(o: Moule, p: Vector3) -> void: o.tour(M.laiton, p, [[0, .024], [.013, .02], [.006, .008], [.006, 0]], 16, 1, Basis(Vector3.RIGHT, PI / 2))
@@ -194,6 +202,74 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 		"fleurs":
 			o.tour(M.noyer, Vector3.ZERO, [[0, 0], [.14, 0], [.145, .02], [.03, .05], [.022, .35], [.03, .62], [.18, .68], [.20, .69], [.20, .71], [0, .715]], 32); o.tour(M.bleu, Vector3(0, .715, 0), [[0, 0], [.045, 0], [.075, .07], [.06, .14], [.032, .18], [.042, .21], [.034, .21], [.02, .17]], 28); var al := RandomNumberGenerator.new(); al.seed = 5
 			for k in 17: var d := Vector3(al.randfn() * .10, .30 + al.randf() * .14, al.randfn() * .10); var fl: Material = U.call([Color(.88, .72, .22), Color(.82, .30, .22), Color(.90, .86, .78)][k % 3], .8); o.tour(fl, Vector3(0, .69, 0) + d, [[0, 0], [.014, .004], [.034, .016], [.030, .024], [.010, .018], [0, .022]], 12); s.feuille(o, M.feuille, Vector3(0, .90, 0) + d * .3, d.normalized(), .13, .03, .3)
+		"poele": # fonte noire, porte vitree, braises et tuyau
+			for x: float in [-.2, .2]: for z: float in [-.17, .17]: o.tour(M.fonte, Vector3(x, 0, z), [[.018, 0], [.03, .16]], 12)
+			o.pave(M.fonte, Vector3(0, .46, 0), Vector3(.54, .62, .46), .03); o.pave(M.fonte, Vector3(0, .79, 0), Vector3(.60, .05, .52), .015); o.pave(M.laiton, Vector3(0, .22, .24), Vector3(.44, .025, .02), .006)
+			o.pave(M.noir, Vector3(0, .50, .235), Vector3(.40, .38, .02), .01); o.pave(s.maison.lueur(Color(1., .36, .07), 2.4), Vector3(0, .49, .243), Vector3(.31, .27, .014), .02); for k in 3: o.pave(M.fonte, Vector3(-.09 + k * .09, .49, .252), Vector3(.012, .29, .01), .003)
+			o.tour(M.laiton, Vector3(.17, .52, .25), [[0, 0], [.012, 0], [.018, .04], [0, .05]], 14, 1, Basis(Vector3.RIGHT, PI / 2)); o.tour(M.fonte, Vector3(0, .81, -.08), [[.075, 0], [.065, .02], [.065, 1.78], [.09, 1.80], [.09, 1.86]], 22)
+			o.tour(M.rouge, Vector3(.14, .815, .08), [[0, 0], [.08, 0], [.095, .04], [.075, .10], [.03, .125], [0, .13]], 24); o.tour(M.laiton, Vector3(.14, .945, .08), [[.008, 0], [.014, .014], [0, .026]], 12)
+		"hamac": # toile rayee entre deux chevalets de bois
+			var creux := func(u: float) -> float: return .40 + .52 * pow(absf(2. * u - 1.), 2.)
+			for f: float in [0., 1.]: for k in 7: o.nappe(M.drap if k % 2 else M.bleu, func(uu: float, v: float) -> Vector3: var u := absf(f - uu); var z := (k + v) / 7. - .5; return Vector3((u - .5) * 1.66, creux.call(clampf(u, 0., 1.)) - .006 * f + .16 * z * z * 4. * (1. - .4 * absf(2. * u - 1.)), z * .66 * (1. - .35 * pow(absf(2. * u - 1.), 3.))), 26, 3)
+			for e: float in [-1., 1.]:
+				for z: float in [-.3, .3]: o.tour(M.noyer, Vector3(e * 1.0, 0, z), [[0, 0], [.028, 0], [.024, 1.06], [0, 1.07]], 14, 1, Basis(Vector3.RIGHT, -signf(z) * .26))
+				o.pave(M.noyer, Vector3(e * 1., 1.0, 0), Vector3(.06, .06, .16), .015); for z: float in [-.18, 0., .18]: var de := Vector3(e * .82, .92, z); var a := Vector3(e * .98, 1., 0); o.tour(M.corde if M.has("corde") else M.drap, de, [[.006, 0], [.006, de.distance_to(a)]], 8, 1, Basis(Quaternion(Vector3.UP, (a - de).normalized())))
+			o.pave(M.noyer, Vector3(0, .05, 0), Vector3(1.96, .05, .07), .01); o.pave(M.coussinA, Vector3(-.60, .77, 0), Vector3(.30, .10, .38), .04, 1, Basis(Vector3.BACK, -.6), .03)
+		"malle":
+			var cuir: Material = U.call(Color(.22, .11, .06), .55); o.pave(cuir, Vector3(0, .20, 0), Vector3(.94, .38, .48), .015); o.pave(cuir, Vector3(0, .475, 0), Vector3(.96, .15, .50), .05)
+			for x: float in [-.32, .32]: o.pave(M.clair, Vector3(x, .28, 0), Vector3(.06, .57, .515), .02)
+			for y: float in [.02, .385]: o.pave(M.laiton, Vector3(0, y, .246), Vector3(.95, .025, .01), .003)
+			o.pave(M.laiton, Vector3(0, .40, .255), Vector3(.10, .13, .02), .008); for x: float in [-1., 1.]: o.pave(M.noir, Vector3(x * .485, .28, 0), Vector3(.02, .03, .20), .008)
+			for x: float in [-.46, .46]: for z: float in [-.22, .22]: o.pave(M.laiton, Vector3(x, .04, z), Vector3(.06, .07, .06), .012)
+		"sabot": # email, dossier releve, pieds de laiton et beaucoup de mousse
+			var bord := func(a: float) -> Vector3: return Vector3(cos(a) * .76, .60 + .17 * pow(maxf(0., -cos(a)), 2.), sin(a) * .36)
+			var coque := func(k: float, y0: float) -> Callable: return func(u: float, v: float) -> Vector3: var b: Vector3 = bord.call(u * TAU); var q := sin(clampf(v, 0., 1.) * PI / 2.); return Vector3(b.x * k * (.30 + .70 * q), lerpf(y0, b.y, 1. - cos(clampf(v, 0., 1.) * PI / 2.) * 1.), b.z * k * (.30 + .70 * q))
+			o.nappe(M.bleu, coque.call(1., .14), 48, 14); var dedans: Callable = coque.call(.95, .18); o.nappe(M.email, func(u: float, v: float) -> Vector3: return dedans.call(1. - u, v), 48, 14); o.nappe(M.email, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * .70 * v, .56, sin(u * TAU) * .325 * v), 40, 3); o.nappe(M.email, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * .70 * (1. - v), .56, sin(u * TAU) * .325 * (1. - v)), 40, 3)
+			o.nappe(M.email, func(u: float, v: float) -> Vector3: var b: Vector3 = bord.call(u * TAU); var w := v * TAU; return b * Vector3(.975, 1., .975) + Vector3(cos(u * TAU) * cos(w), sin(w), sin(u * TAU) * cos(w)) * .022, 48, 10)
+			for x: float in [-.42, .42]: for z: float in [-.17, .17]: o.tour(M.laiton, Vector3(x, 0, z), [[0, 0], [.035, .01], [.03, .05], [.018, .09], [.035, .20], [0, .21]], 16)
+			var al := RandomNumberGenerator.new(); al.seed = 5; for k in 46: var a := al.randf() * TAU; var r := sqrt(al.randf()) * .86; var t := al.randf_range(.045, .085); o.tour(M.email, Vector3(cos(a) * r * .66, .53, sin(a) * r * .29), [[0, 0], [t * .8, t * .4], [t, t], [t * .7, t * 1.7], [0, t * 2.]], 12)
+			o.tour(M.laiton, Vector3(.70, .60, 0), [[.016, 0], [.016, .24], [0, .25]], 12); o.pave(M.laiton, Vector3(.62, .83, 0), Vector3(.18, .03, .03), .012); for z: float in [-.08, .08]: o.pave(M.laiton, Vector3(.70, .76, z), Vector3(.03, .03, .09), .01)
+		"barometre":
+			var av := Basis(Vector3.RIGHT, PI / 2); o.pave(M.noyer, Vector3(0, .02, .012), Vector3(.10, .58, .024), .012); o.tour(M.noyer, Vector3(0, -.13, .004), [[0, 0], [.14, 0], [.148, .02], [.135, .034], [0, .034]], 36, 1, av); o.tour(M.laiton, Vector3(0, -.13, .03), [[.125, 0], [.125, .012], [.108, .016]], 36, 1, av); o.tour(M.faience, Vector3(0, -.13, .036), [[.11, 0], [0, .002]], 36, 1, av)
+			for k in 9: var a := -2. + k * .5; o.pave(M.noir, Vector3(sin(a) * .088, -.13 + cos(a) * .088, .041), Vector3(.005, .018, .003), .001, 1, Basis(Vector3.BACK, -a))
+			o.pave(M.noir, Vector3(.022, -.098, .044), Vector3(.007, .09, .003), .001, 1, Basis(Vector3.BACK, -.6)); o.tour(M.laiton, Vector3(0, -.13, .038), [[.01, 0], [.008, .012], [0, .013]], 14, 1, av); o.pave(M.faience, Vector3(0, .15, .027), Vector3(.045, .22, .006), .004); o.pave(M.rouge, Vector3(0, .11, .032), Vector3(.008, .13, .005), .002); o.tour(M.laiton, Vector3(0, .31, .012), [[0, 0], [.02, .01], [.008, .03], [.014, .045], [0, .055]], 16)
+		"longue_vue": # laiton et noyer, pointee vers le large
+			for k in 3: var a := k * TAU / 3 + PI / 2; var bas := Vector3(cos(a) * .32, 0, sin(a) * .32); var haut := Vector3(cos(a) * .04, 1.16, sin(a) * .04); o.tour(M.noyer, bas, [[0, 0], [.014, 0], [.022, bas.distance_to(haut)]], 12, 1, Basis(Quaternion(Vector3.UP, (haut - bas).normalized())))
+			o.tour(M.laiton, Vector3(0, 1.12, 0), [[0, 0], [.055, 0], [.055, .05], [.025, .07], [.02, .14]], 20); var ax := Basis(Vector3.RIGHT, -PI / 2 + .24); var c0 := Vector3(0, 1.28, 0); o.tour(M.noyer, c0 + ax * Vector3(0, -.12, 0), [[.055, 0], [.062, .42]], 28, 1, ax)
+			o.tour(M.laiton, c0 + ax * Vector3(0, .30, 0), [[.062, 0], [.074, .01], [.074, .06], [.066, .07]], 28, 1, ax); o.tour(M.miroir, c0 + ax * Vector3(0, .355, 0), [[.068, 0], [0, .008]], 24, 1, ax); o.tour(M.laiton, c0 + ax * Vector3(0, -.32, 0), [[.036, 0], [.036, .20], [.055, .21]], 24, 1, ax); o.tour(M.laiton, c0 + ax * Vector3(0, -.44, 0), [[0, 0], [.03, 0], [.036, .02], [.024, .04], [.024, .13]], 20, 1, ax)
+		"globe":
+			for k in 4: var a := k * TAU / 4 + PI / 4; pied(o, M.noyer, cos(a) * .22, sin(a) * .22, .46, .024)
+			o.tour(M.noyer, Vector3(0, .46, 0), [[.24, 0], [.295, 0], [.30, .02], [.295, .035], [.262, .035], [.24, 0]], 44); var inc := Basis(Vector3.BACK, .41); var mer: Material = U.call(Color(.10, .24, .32), .35); var terre: Material = U.call(Color(.62, .50, .26), .5); var R := .235; var cg := Vector3(0, .66, 0)
+			o.nappe(mer, func(u: float, v: float) -> Vector3: var la := (v - .5) * PI; return cg + inc * Vector3(cos(u * TAU) * cos(la), sin(la), sin(u * TAU) * cos(la)) * R, 40, 24)
+			for q: Array in [[.2, .5, .42, .5], [.5, -.35, .26, .46], [1.7, .75, .75, .42], [2.3, .1, .3, .3], [3.1, -.45, .32, .22], [4.4, .7, .5, .45], [5., -.3, .26, .55], [5.6, 1.15, .4, .16]]: # continents de fantaisie, colles a la sphere
+				o.nappe(terre, func(u: float, v: float) -> Vector3: var a := u * TAU; var k := v * (1. + .16 * sin(a * 3. + q[0]) + .1 * sin(a * 5.)); var la: float = q[1] + sin(a) * k * q[3]; var lo: float = q[0] + cos(a) * k * q[2] / maxf(.35, cos(q[1])); return cg + inc * Vector3(cos(lo) * cos(la), sin(la), sin(lo) * cos(la)) * (R + .0035), 30, 6)
+			o.nappe(M.laiton, func(u: float, v: float) -> Vector3: var a := u * TAU; var w := v * TAU; return cg + Vector3(cos(a), sin(a), 0) * (R + .02 + cos(w) * .008) + Vector3(0, 0, sin(w) * .012), 48, 8); o.tour(M.laiton, cg + inc * Vector3(0, R, 0), [[.012, 0], [.012, .03], [0, .045]], 12, 1, inc)
+		"juke": # arche lumineuse, tubes de couleur et disques
+			o.pave(M.noyer, Vector3(0, .52, -.02), Vector3(.76, 1.04, .46), .03); o.tour(M.noyer, Vector3(0, 1.04, -.25), [[0, 0], [.38, 0], [.38, .46], [0, .46]], 44, 1, Basis(Vector3.RIGHT, PI / 2))
+			for q: Array in [[.345, Color(1., .42, .08)], [.29, Color(.95, .10, .22)], [.24, Color(.15, .65, .95)]]:
+				var lum: Material = s.maison.lueur(q[1], 1.5); o.nappe(lum, func(u: float, v: float) -> Vector3: var a := PI * u; var w := v * TAU; return Vector3(cos(a), sin(a), 0) * (q[0] + cos(w) * .02) + Vector3(0, 1.04, .222 + sin(w) * .02), 36, 8); for e: float in [-1., 1.]: o.tour(lum, Vector3(e * q[0], .30, .222), [[.02, 0], [.02, .74]], 12)
+			o.pave(M.noir, Vector3(0, 1.0, .21), Vector3(.40, .30, .02), .01); for k in 7: o.tour(M.rouge if k % 2 else M.laiton, Vector3(-.15 + k * .05, 1.01, .225), [[0, 0], [.055, 0], [.055, .006], [0, .006]], 24, 1, Basis(Vector3.UP, 1.1) * Basis(Vector3.RIGHT, PI / 2))
+			o.pave(M.inox, Vector3(0, .80, .245), Vector3(.42, .05, .09), .012); for k in 8: o.pave(M.faience if k % 3 else M.rouge, Vector3(-.17 + k * .049, .83, .25), Vector3(.034, .016, .05), .004)
+			o.pave(M.laiton, Vector3(0, .50, .215), Vector3(.40, .42, .015), .02); for k in 6: o.pave(M.noyer, Vector3(-.15 + k * .06, .50, .225), Vector3(.018, .36, .012), .004); o.pave(M.noir, Vector3(0, .06, 0), Vector3(.80, .12, .50), .02)
+		"fresnel": # une petite optique de phare montee en lampe
+			o.tour(M.laiton, Vector3.ZERO, [[0, 0], [.24, 0], [.25, .02], [.20, .05], [.05, .08], [.035, .14], [.035, .72], [.10, .80], [.19, .82], [.20, .85], [0, .86]], 40); o.tour(s.maison.lueur(Color(1., .80, .45), 3.4), Vector3(0, .98, 0), [[0, 0], [.045, .02], [.06, .12], [.05, .26], [0, .32]], 24)
+			var verre: Material = s.maison.eau(); for k in 11: var h := (k - 5) / 5.; var r := .17 * sqrt(1. - .55 * h * h); o.tour(verre, Vector3(0, 1.14 + h * .27, 0), [[r - .02, -.024], [r + .012, 0], [r - .02, .024]], 36)
+			for k in 6: var a := k * TAU / 6; o.tour(M.laiton, Vector3(cos(a) * .19, .84, sin(a) * .19), [[.007, 0], [.007, .62]], 8)
+			o.tour(M.laiton, Vector3(0, 1.44, 0), [[0, .10], [.03, .09], [.12, .05], [.205, .015], [.205, 0], [0, 0]], 40); o.tour(M.laiton, Vector3(0, 1.53, 0), [[.008, 0], [.02, .02], [0, .05]], 14)
+		"planetaire": # soleil, sept planetes et leurs bras de laiton
+			for k in 3: var a := k * TAU / 3; pied(o, M.noyer, cos(a) * .28, sin(a) * .28, .70, .03)
+			o.tour(M.noyer, Vector3(0, .70, 0), [[0, 0], [.42, 0], [.45, .02], [.43, .05], [0, .05]], 48); o.tour(M.laiton, Vector3(0, .75, 0), [[.40, 0], [.40, .006], [.33, .008], [.33, 0]], 48); o.tour(M.laiton, Vector3(0, .75, 0), [[.05, 0], [.03, .04], [.014, .06], [.014, .36], [0, .37]], 20)
+			var boule := func(m: Material, p: Vector3, r: float) -> void: o.nappe(m, func(u: float, v: float) -> Vector3: var la := (v - .5) * PI; return p + Vector3(cos(u * TAU) * cos(la), sin(la), sin(u * TAU) * cos(la)) * r, 24, 14)
+			boule.call(s.maison.lueur(Color(1., .66, .16), 2.6), Vector3(0, 1.18, 0), .085); var pl := [[.14, .016, Color(.5, .45, .4)], [.19, .026, Color(.8, .62, .3)], [.24, .028, Color(.12, .32, .55)], [.29, .021, Color(.62, .2, .1)], [.355, .055, Color(.72, .52, .36)], [.43, .044, Color(.80, .68, .42)], [.485, .032, Color(.35, .62, .68)]]
+			for k in pl.size():
+				var a := k * 2.2 + .4; var r: float = pl[k][0]; var y := .86 + k * .028; var d := Vector3(cos(a), 0, sin(a)); o.tour(M.laiton, Vector3(0, y, 0), [[.005, 0], [.005, r]], 8, 1, Basis(Quaternion(Vector3.UP, d))); o.tour(M.laiton, Vector3(0, y, 0) + d * r, [[.004, 0], [.004, 1.18 - y]], 8); boule.call(U.call(pl[k][2], .3), Vector3(0, 1.18, 0) + d * r, pl[k][1])
+				if k == 5: o.tour(M.laiton, Vector3(0, 1.18, 0) + d * r, [[.058, 0], [.078, .001], [.058, .002]], 32, 1, Basis(Vector3.BACK, .4))
+		"bain": # cuve de bois cerclee, eau chaude et marchepied
+			var bois: Material = s.pbr("noyer", Color(1.5, 1.25, 1.)); for k in 30: var a := k * TAU / 30; o.pave(bois, Vector3(cos(a) * .76, .42, sin(a) * .76), Vector3(.045, .84, .157), .008, 1, Basis(Vector3.UP, -a))
+			for y: float in [.16, .66]: o.tour(M.laiton, Vector3(0, y, 0), [[.785, 0], [.80, .004], [.80, .036], [.785, .04]], 60)
+			o.tour(bois, Vector3(0, .04, 0), [[.74, 0], [0, .001]], 40); o.tour(s.maison.eau(), Vector3(0, .70, 0), [[.735, 0], [0, .002]], 44); o.tour(U.call(Color(.05, .16, .18), .3), Vector3(0, .50, 0), [[.735, 0], [0, .002]], 44)
+			o.nappe(bois, func(u: float, v: float) -> Vector3: var a := u * TAU; return Vector3(cos(a) * (.70 + v * .12), .855 + .012 * sin(v * PI), sin(a) * (.70 + v * .12)), 60, 4); o.pave(bois, Vector3(0, .16, .80), Vector3(.60, .04, .22), .01); for x: float in [-.25, .25]: o.pave(bois, Vector3(x, .07, .80), Vector3(.04, .14, .20), .008)
+			o.tour(M.fonte, Vector3(-.62, .84, -.42), [[.05, 0], [.05, .62], [.075, .64], [0, .72]], 18)
 		"maquette":
 			o.pave(M.noyer, Vector3(0, .30, 0), Vector3(.32, .60, .32), .012); o.tour(M.pierre, Vector3(0, .60, 0), [[.14, 0], [.12, .03], [.07, .05], [0, .05]], 14); for k in 5: var a := .062 - k * .007; o.tour(M.rouge if k % 2 else M.blanc, Vector3(0, .645 + k * .062, 0), [[a, 0], [a - .007, .062]], 26)
 			o.tour(M.noir, Vector3(0, .955, 0), [[0, 0], [.042, 0], [.042, .008], [0, .008]], 22); o.tour(s.maison.lueur(Color(1., .82, .45), 2.2), Vector3(0, .963, 0), [[0, 0], [.021, 0], [.021, .04], [0, .04]], 18); o.tour(M.rouge, Vector3(0, 1.003, 0), [[.032, 0], [.02, .018], [0, .035]], 22)
