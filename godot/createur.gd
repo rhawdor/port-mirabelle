@@ -58,7 +58,7 @@ func page(n: String) -> VBoxContainer: var s := Mobile.defileur(); s.name = n; s
 func titre(p: Control, t: String) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.theme_type_variation = "Pale"; p.add_child(l)
 func curseur(p: Control, d: Array) -> void:
 	var l := HBoxContainer.new(); p.add_child(l); var n := Label.new(); n.text = d[1]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_child(n); var e := Label.new(); e.theme_type_variation = "Pale"; e.add_theme_font_size_override("font_size", 13); l.add_child(e)
-	var s := HSlider.new(); var bi: bool = d[0].begins_with("t:") or d[0] == "teint"; s.min_value = -.5 if bi else .2; s.max_value = .5 if bi else .8; s.step = .01; s.focus_mode = Control.FOCUS_NONE; s.scrollable = false; s.custom_minimum_size.y = 22; p.add_child(s); regl[d[0]] = s
+	var s := HSlider.new(); var bi: bool = d[0].begins_with("t:") or d[0] == "teint"; s.min_value = -.5 if bi else .2; s.max_value = .5 if bi else .8; s.step = .01; s.focus_mode = Control.FOCUS_NONE; s.scrollable = false; s.custom_minimum_size.y = 34 if Mobile.actif() else 22; p.add_child(s); regl[d[0]] = s
 	s.value_changed.connect(func(v: float) -> void:
 		e.text = "%d ans" % roundi(22 + v * 53) if d[0] == "age" else ("%d %%" % roundi(v * 100) if d[2] == "" else (d[2] if v < s.min_value + (s.max_value - s.min_value) * .35 else (d[3] if v > s.min_value + (s.max_value - s.min_value) * .65 else "")))
 		if remplit: return
@@ -68,11 +68,11 @@ func curseur(p: Control, d: Array) -> void:
 		sale = true)
 func nuancier(p: Control, cs: Array, cle: String) -> void:
 	var g := HFlowContainer.new(); p.add_child(g); var libre := ColorPickerButton.new(); var bs := []
-	for x: String in cs: var b := Button.new(); b.custom_minimum_size = Vector2(28, 28); b.focus_mode = Control.FOCUS_NONE; bs.append([b, Color(x)]); g.add_child(b); b.pressed.connect(func() -> void: h.p[cle] = Color(x); sale = true; maj_choix())
-	libre.custom_minimum_size = Vector2(64, 28); libre.edit_alpha = false; libre.focus_mode = Control.FOCUS_NONE; libre.tooltip_text = "Autre couleur"; g.add_child(libre); libre.color_changed.connect(func(c: Color) -> void: h.p[cle] = c; sale = true; maj_choix())
+	for x: String in cs: var b := Button.new(); b.custom_minimum_size = Vector2.ONE * (40 if Mobile.actif() else 28); b.focus_mode = Control.FOCUS_NONE; bs.append([b, Color(x)]); g.add_child(b); b.pressed.connect(func() -> void: h.p[cle] = Color(x); sale = true; maj_choix())
+	libre.custom_minimum_size = Vector2(64, 40 if Mobile.actif() else 28); libre.edit_alpha = false; libre.focus_mode = Control.FOCUS_NONE; libre.tooltip_text = "Autre couleur"; g.add_child(libre); libre.color_changed.connect(func(c: Color) -> void: h.p[cle] = c; sale = true; maj_choix())
 	choix.append(func() -> void:
 		libre.color = h.p[cle]
-		for b: Array in bs: var st := StyleBoxFlat.new(); st.bg_color = b[1]; st.set_corner_radius_all(14); var on: bool = (b[1] as Color).is_equal_approx(h.p[cle]); st.set_border_width_all(3 if on else 1); st.border_color = Style.MIRABELLE if on else Color(Style.ENCRE, .5); for n in ["normal", "hover", "pressed"]: b[0].add_theme_stylebox_override(n, st))
+		for b: Array in bs: var st := StyleBoxFlat.new(); st.bg_color = b[1]; st.set_corner_radius_all(20); var on: bool = (b[1] as Color).is_equal_approx(h.p[cle]); st.set_border_width_all(3 if on else 1); st.border_color = Style.MIRABELLE if on else Color(Style.ENCRE, .5); for n in ["normal", "hover", "pressed"]: b[0].add_theme_stylebox_override(n, st))
 func vignettes(p: Control, l: Array, cle: String, col: int) -> void:
 	var g := GridContainer.new(); g.columns = col; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); p.add_child(g); var bs := []
 	for d: Array in l:
@@ -122,6 +122,8 @@ var doigts := {}
 func retour() -> void: # bouton retour d'Android
 	if neuve or not FileAccess.file_exists(fichier): quitter_studio()
 	else: entrer()
+func _input(e: InputEvent) -> void: if e is InputEventScreenTouch and not e.pressed: doigts.erase(e.index) # leve au-dessus du panneau
+func _notification(q: int) -> void: if q in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]: doigts.clear()
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed: doigts[e.index] = e.position

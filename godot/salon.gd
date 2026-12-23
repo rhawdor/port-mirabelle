@@ -379,6 +379,8 @@ func retour() -> void: # bouton retour d'Android
 	if partie.recit_ouvert: return
 	for on: bool in [true, false]: var x := InputEventKey.new(); x.keycode = KEY_ESCAPE; x.physical_keycode = KEY_ESCAPE; x.pressed = on; Input.parse_input_event(x)
 func _input(e: InputEvent) -> void: if e is InputEventScreenTouch and not e.pressed: doigts.erase(e.index) # leve au-dessus d'un panneau
+func _notification(q: int) -> void: # appel ou autre application : ces doigts ne seront peut-etre jamais releves
+	if q in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]: doigts.clear(); appui = Vector2.INF; glisse = false
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch or e is InputEventScreenDrag: toucher(e); return
 	if e is InputEventMouseMotion:
@@ -386,7 +388,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT: tourner_vue(-e.relative.x * .0032, e.relative.y * .0022)
 		elif e.button_mask & MOUSE_BUTTON_MASK_MIDDLE: pousser(-e.relative * parm)
 		elif e.button_mask & MOUSE_BUTTON_MASK_LEFT and appui != Vector2.INF:
-			if not glisse and e.position.distance_to(appui) > (14. if Mobile.actif() else 8.): glisse = true
+			if not glisse and e.position.distance_to(appui) > (Mobile.seuil() if Mobile.actif() or doigts.size() > 0 else 8.): glisse = true
 			if glisse: pousser(-e.relative * parm)
 	elif e is InputEventPanGesture:
 		if sens.doigts > .5: zoomer(1. + clampf(e.delta.y, -4, 4) * .010 * sens.zoomer); tourner_vue(e.delta.x * .008)
@@ -409,7 +411,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_LEFT: # on agit au relachement, sauf si on a fait glisser la vue
 			if e.pressed: appui = e.position; glisse = false
 			else:
-				if appui != Vector2.INF and not glisse: cliquer(e.position)
+				if appui != Vector2.INF and not glisse and not e.canceled: cliquer(e.position)
 				appui = Vector2.INF; glisse = false
 func objet_sous(s: Vector2) -> String: # l'objet utilisable le plus proche sous la souris
 	var o := cam.project_ray_origin(s); var r := cam.project_ray_normal(s); var m := 1e9; var b := ""

@@ -56,7 +56,8 @@ func nouvelle() -> void:
 	confirmer("Commencer une nouvelle partie ?", func() -> void: partie.sauver(); Createur.neuve = true; partir("res://createur.tscn"), accueil); texte("La partie en cours sera gardée dans « Secours ».")
 func glissieres(l: Array, mx: float) -> void:
 	for q: Array in l:
-		var h := HBoxContainer.new(); corps.add_child(h); var t := Label.new(); t.text = q[1]; t.custom_minimum_size.x = 220; h.add_child(t); var s := HSlider.new(); s.min_value = q[2]; s.max_value = mx; s.step = .05; s.value = salon.sens[q[0]]; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.focus_mode = Control.FOCUS_NONE; h.add_child(s); var e := Label.new(); e.custom_minimum_size.x = 56; e.text = "%d %%" % roundi(s.value * 100); h.add_child(e)
+		var h := HBoxContainer.new(); corps.add_child(h); var t := Label.new(); t.text = q[1]; t.custom_minimum_size.x = 220; h.add_child(t); var s := HSlider.new(); s.min_value = q[2]; s.max_value = mx; s.step = .05; s.value = salon.sens[q[0]]; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.focus_mode = Control.FOCUS_NONE; if Mobile.actif(): s.custom_minimum_size.y = 40
+		h.add_child(s); var e := Label.new(); e.custom_minimum_size.x = 56; e.text = "%d %%" % roundi(s.value * 100); h.add_child(e)
 		s.value_changed.connect(func(v: float) -> void: salon.sens[q[0]] = v; e.text = "%d %%" % roundi(v * 100); garder(); Sons.volumes(salon.sens))
 func volumes() -> void:
 	vider("Volume des sons"); glissieres(Sons.REGLABLES.keys().map(func(k: String) -> Array: return [k, Sons.REGLABLES[k], 0.]), 1.5)
