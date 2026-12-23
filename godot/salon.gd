@@ -55,6 +55,7 @@ func _ready() -> void:
 	if "--ppartie" in OS.get_cmdline_user_args(): essai_partie()
 	if "--pvoisins" in OS.get_cmdline_user_args(): essai_voisins()
 	if "--pville" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiVille"): var ev: Node = (load("res://outils/essai_ville.gd") as GDScript).new(); ev.name = "EssaiVille"; get_tree().root.add_child.call_deferred(ev)
+	if "--pmesure" in OS.get_cmdline_user_args(): add_child((load("res://outils/mesure.gd") as GDScript).new())
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
@@ -338,7 +339,7 @@ func cadrer(k: float) -> void:
 	elif suivre and joueur: c = joueur.position
 	if causerie.v == null and duo: # fin de conversation : la vue revient ou elle etait
 		duo = false; if not bouge: foyer = foyer_avant; suivre = suivre_avant
-	var f := smoothstep(8.5, 3.0, dist); var gl := 1. if partie.amenager.visible else smoothstep(14., 8., dist); vise = vise.lerp(Vector3(lerpf(2.4, c.x, gl), lerpf(.75, .80 if causerie.v else 1.15, f), lerpf(.8, c.z, gl)), k); pente = clampf(lerpf(.56, .20, f) + inclin, .10, 1.35)
+	var f := smoothstep(8.5, 3.0, dist); var gl := 1. if partie.amenager.visible or ouverte_ and not suivre else smoothstep(14., 8., dist); vise = vise.lerp(Vector3(lerpf(2.4, c.x, gl), lerpf(.75, .80 if causerie.v else 1.15, f), lerpf(.8, c.z, gl)), k); pente = clampf(lerpf(.56, .20, f) + inclin, .10, 1.35)
 	appoint.rotation = Vector3(-.75, az + .45, 0)
 	cam.position = vise + Vector3(sin(az) * cos(pente), sin(pente), cos(az) * cos(pente)) * dist; cam.look_at(vise); cam.v_offset = lerpf(cam.v_offset, -dist * .10 if partie.amenager.visible else 0., k) # le panneau des travaux ne cache pas la scene
 	var dv := Vector3(sin(az), 0, cos(az))
@@ -387,7 +388,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode == KEY_2: partie.vit(3)
 		elif e.physical_keycode == KEY_3: partie.vit(12)
 		elif e.physical_keycode == KEY_C: recentrer()
-		elif e.physical_keycode == KEY_V: partie.ville.ouvrir()
+		elif e.physical_keycode == KEY_V: partie.ville.telephoner()
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoomer(1. - .05 * sens.zoomer)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoomer(1. + .053 * sens.zoomer)
@@ -483,11 +484,12 @@ func lire_reglages() -> void:
 	if o is Dictionary: for k: String in sens: if typeof(o.get(k)) == TYPE_FLOAT: sens[k] = clampf(o[k], 0., 3.)
 func pousser(v: Vector2) -> void: # v en metres, dans le repere de l'ecran
 	if v == Vector2.ZERO: return
-	if suivre: suivre = false; foyer = Vector2(joueur.position.x, joueur.position.z)
-	bouge = true; foyer = (foyer + v.rotated(-az)).clamp(Vector2(-7, -8), Vector2(12, 9))
+	if suivre or not ouverte_: foyer = Vector2(vise.x, vise.z) # on part de ce qu'on voit : la vue ne saute pas
+	suivre = false; ouverte_ = true; bouge = true; foyer = (foyer + v.rotated(-az)).clamp(Vector2(-10, -11), Vector2(15, 12))
 func zoomer(k: float) -> void: distV = clampf(distV * k, 2.6, 16.)
 func tourner_vue(a: float, b := 0.) -> void: azV += a * sens.tourner; inclin = clampf(inclin + b * sens.tourner, -.25, .75)
-func recentrer() -> void: suivre = true; inclin = 0.; distV = clampf(distV, 4., 9.)
+var ouverte_ := false # la vue a ete deplacee a la main : meme de loin, elle reste ou on l'a mise
+func recentrer() -> void: suivre = true; ouverte_ = false; inclin = 0.; distV = clampf(distV, 4., 9.)
 func deplacer_camera(dr: float) -> void: # ZQSD ou fleches : la camera ; A et E : tourner ; R et F : zoomer
 	if partie.bloque() or fige and photo == "": return
 	var d := Vector2.ZERO; for k: Array in [[KEY_A, -1, 0], [KEY_D, 1, 0], [KEY_W, 0, -1], [KEY_S, 0, 1]]: if Input.is_physical_key_pressed(k[0]): d += Vector2(k[1], k[2])

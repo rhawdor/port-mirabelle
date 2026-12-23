@@ -4,11 +4,11 @@ class_name Ville extends CanvasLayer
 # P.sortie = {} chez soi, sinon {ou: lieu, chez: la maison telle qu'on l'a laissee, station: sa radio, suit: voisin invite a la maison}
 const BISTROT := [11., 23.]; const VISITES := [8., 22.]; const MARCHE := [8., 19.]
 const LIEUX := { # pin : place sur la carte ; trajet en minutes ; hote : celui qui habite la ; station : la radio qu'on y entend
-	place = {nom = "Place des Mirabelles", icone = "arbre", pin = Vector2(.40, .52), trajet = 8, hote = "", station = 0, rue = "Vers la rue du Port", mot = "La fontaine coule, le marché discute, et quelqu’un mesure une boule de pétanque au centimètre."},
-	bistrot = {nom = "Bistrot Le Noyau", icone = "faim", pin = Vector2(.57, .74), trajet = 10, hote = "", station = 1, rue = "Vers le quai", mot = "Ça sent le café, le cidre et le bois ciré. Une chaise t’attend."},
-	gus = {nom = "Chez Gus", icone = "cle", pin = Vector2(.17, .60), trajet = 5, hote = "gus", station = 0, rue = "Vers la ruelle", mot = "L’atelier sent la sciure. Il y a une barque au milieu, comme dans tous les salons de Gus."},
-	lila = {nom = "Chez Lila", icone = "fun", pin = Vector2(.62, .15), trajet = 14, hote = "lila", station = 1, rue = "Vers la côte aux Ondes", mot = "Une antenne sur le toit, des disques jusqu’au plafond, et un voyant rouge qu’il ne faut pas toucher."},
-	regis = {nom = "Groupe Vautour", icone = "travail", pin = Vector2(.86, .52), trajet = 12, hote = "regis", station = 0, rue = "Vers la digue", mot = "Tout est gris, propre, et légèrement penché vers la mer."}}
+	place = {nom = "Place des Mirabelles", icone = "arbre", pin = Vector2(.40, .52), trajet = 4, hote = "", station = 0, rue = "Vers la rue du Port", mot = "La fontaine coule, le marché discute, et quelqu’un mesure une boule de pétanque au centimètre."},
+	bistrot = {nom = "Bistrot Le Noyau", icone = "faim", pin = Vector2(.57, .74), trajet = 5, hote = "", station = 1, rue = "Vers le quai", mot = "Ça sent le café, le cidre et le bois ciré. Une chaise t’attend."},
+	gus = {nom = "Chez Gus", icone = "cle", pin = Vector2(.17, .60), trajet = 3, hote = "gus", station = 0, rue = "Vers la ruelle", mot = "L’atelier sent la sciure. Il y a une barque au milieu, comme dans tous les salons de Gus."},
+	lila = {nom = "Chez Lila", icone = "fun", pin = Vector2(.62, .15), trajet = 7, hote = "lila", station = 1, rue = "Vers la côte aux Ondes", mot = "Une antenne sur le toit, des disques jusqu’au plafond, et un voyant rouge qu’il ne faut pas toucher."},
+	regis = {nom = "Groupe Vautour", icone = "travail", pin = Vector2(.86, .52), trajet = 6, hote = "regis", station = 0, rue = "Vers la digue", mot = "Tout est gris, propre, et légèrement penché vers la mer."}}
 const JOURNEES := { # [de, a, ou] : en semaine, puis le week-end
 	gus = [[[8., 12., "gus"], [12., 14., "bistrot"], [14., 18., "gus"], [18., 21., "place"]], [[9., 12., "place"], [12., 14., "bistrot"], [14., 20., "gus"]]],
 	lila = [[[9., 12., "place"], [12., 16., "lila"], [16., 17., "place"], [17., 20., "lila"], [20., 22.5, "bistrot"]], [[10., 12., "place"], [12., 14., "bistrot"], [14., 20., "lila"], [20., 22.5, "bistrot"]]],
@@ -113,21 +113,25 @@ func partir(ou: String) -> void:
 	if partie.simule: changer(P, ou); return
 	if partie.voyage: return
 	var Q := P.duplicate(true); changer(Q, ou); partie.demenager(Q, "En chemin", "Retour à la maison…" if ou == "" else "%s…" % LIEUX[ou].nom)
+func adresse(ou: String) -> String: return "Prendre le taxi : " + ("chez toi" if ou == "" else str(LIEUX[ou].nom))
 func trajets() -> Array: # caches du menu : c'est la carte qui les propose
-	var l := []; for ou: String in LIEUX: if ou != ici(): l.append(partie.A("Aller : " + LIEUX[ou].nom, LIEUX[ou].trajet, {energie = -2, fun = 4}, {pose = "absent", cache = true, si = ferme(ou), fin = partir.bind(ou)}))
+	var l := []; if ici() != "": l.append(partie.A(adresse(""), LIEUX[ici()].trajet, {energie = -1, fun = 2}, {pose = "absent", cache = true, fin = partir.bind("")}))
+	for ou: String in LIEUX: if ou != ici(): l.append(partie.A(adresse(ou), LIEUX[ou].trajet, {energie = -1, fun = 4}, {pose = "absent", cache = true, si = ferme(ou), fin = partir.bind(ou)}))
 	return l
-func sortir() -> Dictionary: return partie.A("Voir la carte de la ville", 1, {}, {direct = ouvrir})
+func cabine() -> Array: return [partie.A("Appeler un taxi", 2, {}, {pose = "parler", si = "éteins d’abord le feu" if not partie.feu.is_empty() else "", fin = ouvrir})]
+func telephoner() -> void: if not partie.bloque() and salon.maison.objets.has("cabine") and not partie.amenager.visible and partie.tout_annuler(): salon.causerie.fermer(); partie.menu.visible = false; partie.enfiler("cabine", "Appeler un taxi")
 func chemin() -> Array: # au bout du lieu
-	return [partie.A("Rentrer à la maison", LIEUX[ici()].trajet, {energie = -2}, {pose = "absent", fin = partir.bind("")}), sortir()] + trajets() + partie.chemin_du_port().filter(func(a: Dictionary) -> bool: return a.nom in ["Partir travailler", "Aider Gus à l’atelier"])
-func rentrer() -> void: if partie.tout_annuler(): salon.causerie.fermer(); partie.menu.visible = false; partie.enfiler("chemin", "Rentrer à la maison")
+	return [partie.A("Rentrer à pied", LIEUX[ici()].trajet, {energie = -2}, {pose = "absent", fin = partir.bind("")})] + trajets() + partie.chemin_du_port().filter(func(a: Dictionary) -> bool: return a.nom in ["Partir travailler", "Aider Gus à l’atelier"])
+func rentrer() -> void: if partie.tout_annuler(): salon.causerie.fermer(); partie.menu.visible = false; partie.enfiler("chemin", "Rentrer à pied")
 func choisir(ou: String) -> void:
-	fermer(); if partie.tout_annuler(): salon.causerie.fermer(); partie.enfiler("chemin", "Aller : " + LIEUX[ou].nom)
+	fermer(); if partie.tout_annuler(): salon.causerie.fermer(); appeler_taxi(ou)
 # ---------- ce qu'on y fait ----------
 func amitie(q: String, n: int, t: String) -> void: partie.rel()[q] = clampi(partie.amis_(q) + n, -100, 100); partie.toast("%s, amitié +%d" % [t, n], true)
 func apres_repas() -> void: partie.mange(); P.traces.clear(); partie.etapes.montrer() # ici, quelqu'un d'autre fait la vaisselle
 func actions(id: String) -> Array:
 	var A := partie.A; var h := partie.heure(); var j := partie.jourN(); var q := hote()
 	if id == "chemin": return chemin()
+	if id == "cabine": return cabine()
 	if id.begins_with("trace_"): return partie.etapes.actions(id).filter(func(a: Dictionary) -> bool: return a.nom == "Manger ton plat").map(func(a: Dictionary) -> Dictionary: a.fin = apres_repas; return a)
 	match id:
 		"comptoir":
@@ -200,7 +204,7 @@ func suivre() -> void: # chacun son emploi du temps, meme pendant que tu es la
 	var h := partie.heure(); var fini := (h >= BISTROT[1] or h < BISTROT[0]) if ici() == "bistrot" else (hote() != "" and (h >= VISITES[1] or h < VISITES[0]))
 	if not fini or partie.travaille() or salon.causerie.v != null: return
 	if not ferme_: ferme_ = true; partie.toast("Le Noyau ferme ses volets." if hote() == "" else "Il se fait tard : %s te raccompagne à la porte." % nom(hote())); partie.file.clear(); partie.maj_file(); partie.vit(mini(partie.vitesse, 1))
-	if partie.act.is_empty() and salon.chemin.is_empty(): partie.enfiler("chemin", "Rentrer à la maison")
+	if partie.act.is_empty() and salon.chemin.is_empty(): partie.enfiler("chemin", "Rentrer à pied")
 func conduire(w: Voisin, dt: float) -> bool: # vrai s'il est absent, ou en train de partir
 	if w.absent: return true
 	if not sortants.has(w.id) or w.occupe or w.place > 0.: return false
@@ -212,10 +216,10 @@ func conduire(w: Voisin, dt: float) -> bool: # vrai s'il est absent, ou en train
 	w.marcher(dt); return true
 # ---------- decor ----------
 func dehors() -> void: # paves, facades autour ; elles s'effacent quand la camera passe derriere, comme les murs
-	var s := salon; var o := Moule.new(401); var paves: StandardMaterial3D = Maison.carreaux(Color(.50, .48, .44), Color(.44, .42, .39), Color(.27, .26, .23), 8, .8); o.pave(paves, Vector3(0, -.115, -6.7), Vector3(60, .2, 30.6), .01, 1.9, Basis(), 0, true)
-	o.pave(s.M.pierre, Vector3(0, -2.2, 8.55), Vector3(60, 4., .1), .01, 1.5)
-	for x in 46: o.pave(s.M.pierre, Vector3(-20. + x * 1.25, .03, 8.6), Vector3(1.22, .14, .22), .02) # le bord du quai
-	for k in 7: o.tour(s.M.fonte, Vector3(-14. + k * 5., .08, 8.95), [[.14, 0], [.11, .08], [.1, .3], [.17, .36], [.15, .44], [0, .46]], 20) # bittes d'amarrage
+	var s := salon; var o := Moule.new(401); var paves: StandardMaterial3D = Maison.carreaux(Color(.50, .48, .44), Color(.44, .42, .39), Color(.27, .26, .23), 8, .8); o.pave(paves, Vector3(0, -.115, -5.2), Vector3(60, .2, 33.6), .01, 1.9, Basis(), 0, true)
+	o.pave(s.M.pierre, Vector3(0, -2.2, 11.55), Vector3(60, 4., .1), .01, 1.5)
+	for x in 46: o.pave(s.M.pierre, Vector3(-20. + x * 1.25, .03, 11.6), Vector3(1.22, .14, .22), .02) # le bord du quai
+	for k in 7: o.tour(s.M.fonte, Vector3(-14. + k * 5., .08, 11.3), [[.14, 0], [.11, .08], [.1, .3], [.17, .36], [.15, .44], [0, .46]], 20) # bittes d'amarrage
 	o.finir(s).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var al := RandomNumberGenerator.new(); al.seed = 40 + LIEUX.keys().find(ici()); var teintes := ["crepi", "crepi_r", "crepi_b", "jaune", "bardage", "brique", "crepi", "sauge"]; var volets := ["port", "menthe", "rouge", "canard", "creme"]
 	for cote in 2:
@@ -253,7 +257,7 @@ func enseigne(t: String, p: Vector3, c: Color, taille := 60, a := 0.) -> Label3D
 func batir() -> void: # appele par Maison.batir() : le lieu, moins les murs et les meubles
 	var m: Maison = salon.maison; var M: Dictionary = salon.M; var o := Moule.new(420); var ou := ici(); var U := m.teinte
 	arbre(o, Vector3(-1.5, 0, 4.7), 12, ou == "place"); o.tour(M.pierre, Vector3(-1.5, -.02, 4.7), [[.5, 0], [.5, .1], [.42, .1], [.42, .05], [0, .05]], 28); reverbere(o, Vector3(2.9, 0, 5.2)) # la ou sont l'arbre et la boite aux lettres d'Odette
-	o.pave(M.noyer, Vector3(8.9, .8, 6.6), Vector3(.08, 1.7, .08), .01); o.pave(M.menthe, Vector3(8.9, 1.5, 6.62), Vector3(.95, .26, .05), .02); enseigne("RUE DU PORT", Vector3(8.9, 1.5, 6.65), Color(.95, .93, .85), 18)
+	o.pave(M.noyer, Vector3(6.6, .8, 6.6), Vector3(.08, 1.7, .08), .01); o.pave(M.menthe, Vector3(6.6, 1.5, 6.62), Vector3(.95, .26, .05), .02); enseigne("RUE DU PORT", Vector3(6.6, 1.5, 6.65), Color(.95, .93, .85), 18)
 	match ou:
 		"place":
 			var c := Vector3(1.6, 0, -2.4); o.tour(M.pierre, c, [[1.2, -.02], [1.2, .42], [1.24, .46], [1.24, .54], [1.02, .54], [1.02, .12], [0, .12]], 48); o.tour(M.pierre, c, [[.3, .1], [.2, .3], [.13, .5], [.12, 1.1], [.2, 1.2], [.62, 1.34], [.64, 1.42], [.56, 1.42], [.2, 1.3], [.08, 1.34], [.07, 1.7], [.12, 1.76], [0, 1.9]], 36); o.tour(m.eau(), c, [[1.02, .44], [0, .442]], 40); o.tour(m.eau(), c, [[.56, 1.39], [0, 1.392]], 28)
@@ -323,6 +327,42 @@ func installer() -> void: # apres les meubles : ce qui tient aux murs, et rien d
 	if pend != "": salon.accrocher(pend, o.finir(salon, false))
 	for w: Dictionary in salon.murs.values(): w.erase("etat")
 	for k: String in salon.maison.objets.keys(): if salon.maison.objets[k].has("type") and actions(k).is_empty(): salon.maison.objets.erase(k)
+# ---------- la rue : la cabine et le taxi ----------
+const ARRET := Vector3(7.9, 0, 9.4); var taxi: Node3D; var course := ""; var etape := ""; var patience := 0.
+func rue() -> void: # devant la maison comme en ville ; appele par Maison.batir()
+	var m: Maison = salon.maison; var M: Dictionary = salon.M; var o := Moule.new(440); var y := 0. if ici() != "" else -.1; var U := m.teinte
+	o.pave(U.call(Color(.13, .13, .135), .95), Vector3(0, y - .05, 9.4), Vector3(60, .11, 2.6), .01); for z: float in [8.05, 10.75]: o.pave(M.pierre, Vector3(0, y, z), Vector3(60, .18, .16), .02)
+	for k in 20: o.pave(M.blanc, Vector3(-28.5 + k * 3., y + .007, 9.4), Vector3(1.3, .004, .09), .001)
+	var c := Vector3(9.15, 0, 6.78); var r: Material = U.call(Color(.55, .06, .05), .35); var v: StandardMaterial3D = salon.uni(Color(.75, .88, .92, .22), .05); v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	o.pave(M.pierre, c + Vector3(0, .0, 0), Vector3(1., .1, 1.), .02); o.pave(r, c + Vector3(0, 2.3, 0), Vector3(1., .26, 1.), .03); o.pave(M.blanc, c + Vector3(0, 2.31, -.505), Vector3(.84, .15, .01), .004)
+	for x: float in [-.44, .44]: for z: float in [-.44, .44]: o.pave(r, c + Vector3(x, 1.1, z), Vector3(.08, 2.2, .08), .012)
+	for h: float in [.32, .95, 1.55, 2.12]: o.pave(r, c + Vector3(0, h, .44), Vector3(.84, .05, .05), .01); for x: float in [-.44, .44]: o.pave(r, c + Vector3(x, h, 0), Vector3(.05, .05, .84), .01)
+	o.pave(v, c + Vector3(0, 1.2, .44), Vector3(.82, 1.85, .012), .002); for x: float in [-.44, .44]: o.pave(v, c + Vector3(x, 1.2, 0), Vector3(.012, 1.85, .82), .002)
+	o.pave(M.noir, c + Vector3(0, 1.32, .33), Vector3(.3, .42, .13), .02); o.pave(M.inox, c + Vector3(.03, 1.3, .258), Vector3(.13, .16, .02), .005); o.tour(M.noir, c + Vector3(-.11, 1.2, .25), [[.03, 0], [.018, .05], [.018, .17], [.03, .22], [0, .22]], 12); o.pave(M.noyer, c + Vector3(0, .98, .33), Vector3(.6, .035, .2), .008)
+	o.finir(salon).gi_mode = GeometryInstance3D.GI_MODE_DISABLED; enseigne("TÉLÉPHONE", c + Vector3(0, 2.31, -.515), Color(.45, .05, .04), 26, PI)
+	m.objet("cabine", "Cabine téléphonique", c + Vector3(0, 1.2, 0), Vector3(1., 2.4, 1.), Vector2(9.1, 6.), 0.)
+func fabriquer_taxi() -> Node3D: # une petite voiture ronde, couleur mirabelle ; l'avant regarde vers -X
+	var n := Node3D.new(); salon.add_child(n); var o := Moule.new(441); var m: Maison = salon.maison; var M: Dictionary = salon.M; var j := m.teinte(Color(.93, .60, .09), .28); var vi := m.teinte(Color(.07, .10, .12), .06)
+	o.pave(j, Vector3(0, .56, 0), Vector3(3.7, .5, 1.5), .16); o.pave(j, Vector3(.25, 1.02, 0), Vector3(2., .62, 1.34), .2); o.pave(vi, Vector3(.25, 1.06, 0), Vector3(1.7, .36, 1.36), .05); o.pave(vi, Vector3(.25, 1.06, 0), Vector3(2.02, .34, 1.12), .05); o.pave(j, Vector3(.25, 1.06, 0), Vector3(.09, .42, 1.37), .02)
+	o.pave(M.inox, Vector3(-1.87, .42, 0), Vector3(.1, .13, 1.5), .04); o.pave(M.inox, Vector3(1.87, .42, 0), Vector3(.1, .13, 1.5), .04); o.pave(M.noir, Vector3(-1.84, .62, 0), Vector3(.06, .2, .7), .02); o.pave(M.blanc, Vector3(.1, 1.42, 0), Vector3(.2, .17, .56), .03)
+	for z: float in [-.52, .52]: o.tour(m.lueur(Color(1., .92, .7), 1.2), Vector3(-1.82, .66, z), [[.12, 0], [.1, .04], [0, .06]], 18, 1, Basis(Vector3.BACK, PI / 2)); o.pave(m.lueur(Color(.8, .05, .03), .8), Vector3(1.84, .64, z), Vector3(.05, .12, .2), .015)
+	for x: float in [-1.15, 1.15]: for z: float in [-.7, .7]: var b := Basis(Vector3.RIGHT, PI / 2); o.tour(M.noir, Vector3(x, .31, z - .1), [[0, 0], [.27, 0], [.31, .03], [.31, .17], [.27, .2], [0, .2]], 24, 1, b); o.tour(M.inox, Vector3(x, .31, z - .11), [[0, 0], [.15, 0], [.15, .22], [0, .22]], 18, 1, b)
+	o.finir(n, false); for s: float in [-1., 1.]: var l := Label3D.new(); l.text = "TAXI"; l.font = Style.police(false, true); l.font_size = 26; l.pixel_size = .005; l.modulate = Color(.1, .1, .1); l.outline_size = 0; l.position = Vector3(.1 + s * .106, 1.42, 0); l.rotation.y = s * PI / 2; n.add_child(l)
+	return n
+func appeler_taxi(ou: String) -> void:
+	if taxi: taxi.queue_free()
+	course = ou; etape = "vient"; taxi = fabriquer_taxi(); taxi.position = ARRET + Vector3(24, 0. if ici() != "" else -.1, 0); partie.toast("Le taxi arrive.")
+func _process(dt: float) -> void: # il arrive, attend, puis s'en va avec ou sans toi
+	if taxi == null or partie.recit_ouvert and not partie.voyage or partie.systeme.visible: return
+	var x := taxi.position.x - ARRET.x; var nom_ := adresse(course)
+	match etape:
+		"vient":
+			taxi.position.x -= minf(x, dt * clampf(x * 1.5, .8, 11.)); if x < .06: etape = "la"; patience = 0.; partie.son("sonnette", -16.); partie.enfiler("chemin", nom_)
+		"la":
+			var parti: bool = partie.occupe() and partie.act.nom == nom_; var voulu: bool = partie.act.get("nom", "") == nom_ or partie.file.any(func(e: Dictionary) -> bool: return e.nom == nom_)
+			patience = 0. if voulu else patience + dt; if parti or patience > 5.: etape = "part"; if not parti: partie.toast("Le taxi repart sans toi.")
+		"part":
+			taxi.position.x -= dt * clampf(-x * 1.5 + 1., 1., 11.); if x < -30.: taxi.queue_free(); taxi = null
 # ---------- la carte ----------
 var voile := ColorRect.new(); var plan_: Plan_; var note := Label.new()
 class Plan_ extends Control: # dessin de la ville, en fractions de sa taille
@@ -357,7 +397,7 @@ func ouvrir() -> void:
 func fermer() -> void: visible = false
 func remplir() -> void:
 	for c in plan_.get_children(): plan_.remove_child(c); c.queue_free()
-	epingle("Chez toi", "maison", Vector2(.13, .24), "Tu es ici" if ici() == "" else "Rentrer · %d min" % LIEUX[ici()].trajet, ici() == "", func() -> void: fermer(); rentrer())
+	epingle("Chez toi", "maison", Vector2(.13, .24), "Tu es ici" if ici() == "" else "Rentrer · %d min" % LIEUX[ici()].trajet, ici() == "", choisir.bind(""))
 	for ou: String in LIEUX: epingle(LIEUX[ou].nom, LIEUX[ou].icone, LIEUX[ou].pin, etat(ou), ou == ici() or ferme(ou) != "", choisir.bind(ou), ou == ici())
 	var l: Array = salon.visites.parmi(["ici", "vient", "porte"]) if ici() == "" else []; note.text = "Choisis où aller." if l.is_empty() else "Si tu sors, %s rentrera de son côté." % " et ".join(l.map(nom)).replace("Régis Vautour", "Régis") if l.size() == 1 else "Si tu sors, tes visiteurs rentreront chez eux."
 func epingle(t: String, ic: String, ou: Vector2, sous: String, non: bool, f: Callable, la := false) -> void:

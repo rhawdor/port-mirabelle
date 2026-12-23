@@ -92,7 +92,7 @@ func indice() -> String: # sous la mission en cours, quand la personne attendue 
 	var la := "" if loin(id) else partie.ville.indice(id)
 	if partie.en_ville(): return "" if not salon.voisins[id].absent else "\n%s : %s." % [nom(id), la if la != "" else "à croiser plus tard"]
 	if e(id).ou == "vient": return "\n%s est en chemin." % nom(id)
-	return "\n%s n’est pas là : invite-%s%s%s." % [nom(id), "la" if id in ELLE else "le", " au téléphone" if salon.maison.objets.has("telephone") else " quand tu %s verras passer" % ("la" if id in ELLE else "le"), "" if la == "" or partie.sur_ile() else ", ou sors : " + la]
+	return "\n%s n’est pas là : invite-%s%s%s." % [nom(id), "la" if id in ELLE else "le", " au téléphone" if salon.maison.objets.has("telephone") else " quand tu %s verras passer" % ("la" if id in ELLE else "le"), "" if la == "" or partie.sur_ile() else ", ou prends un taxi : " + la]
 # ---------- les lieux ----------
 func dedans() -> Array: # places debout a l'interieur
 	var l: Array = salon.coins_.filter(func(q: Array) -> bool: return salon.plan.ou(salon.plan.T, q[0], "sol") > 0); return l if not l.is_empty() else salon.coins_

@@ -13,7 +13,7 @@ func option(n: String) -> String:
 	return ""
 func verifier(quoi: String, ok: bool, detail: Variant = "") -> void:
 	if not ok: rates += 1
-	print("[ok]   " if ok else "[RATE] ", quoi, "" if ok and str(detail) == "" else "  " + str(detail))
+	print("%5.1f " % (Time.get_ticks_msec() / 1000.), "[ok]   " if ok else "[RATE] ", quoi, "" if ok and str(detail) == "" else "  " + str(detail))
 func images_(n: int) -> void: for k in n: await get_tree().process_frame
 func attendre(f: Callable, s_: float) -> bool:
 	var t0 := Time.get_ticks_msec()
@@ -40,7 +40,7 @@ func faire(o: String, nom: String) -> bool: # l'action, sans les trajets a pied
 	await images_(1); return true
 func tout_faire(ou: String) -> void:
 	var n := 0; for id: String in s.maison.objets.keys():
-		if id in ["chemin", "portail"] or not s.maison.objets.has(id): continue
+		if id in ["chemin", "portail", "cabine"] or not s.maison.objets.has(id): continue
 		var o: Dictionary = s.maison.objets[id]; verifier("%s : on atteint %s" % [ou, o.nom], s.relie(o.acces) and not o.get("isole", false), "" if s.relie(o.acces) else o.acces) if not s.relie(o.acces) or o.get("isole", false) else null
 		if id.begins_with("m_") and o.type == "chaise": continue
 		for a: Dictionary in P.actions(id): if a.si == "": P.P.argent = 500; if await faire(id, a.nom): n += 1
@@ -70,11 +70,13 @@ func carte() -> void: # emplois du temps, puis la carte ouverte depuis la maison
 	var hors := V.plan_.get_children().filter(func(c: Control) -> bool: return not Rect2(Vector2.ZERO, V.plan_.size).grow(1.).encloses(c.get_rect())); verifier("les lieux tiennent dans la carte", hors.is_empty(), hors.size()); var dessus := 0
 	for a: Control in V.plan_.get_children(): for b: Control in V.plan_.get_children(): if a.get_index() < b.get_index() and a.get_rect().intersects(b.get_rect()): dessus += 1
 	verifier("aucun lieu n’en cache un autre", dessus == 0, dessus); verifier("le bistrot est ferme le matin", V.ferme("bistrot") != "", V.ferme("bistrot")); print("       ", Ville.LIEUX.keys().map(func(k: String) -> String: return k + " : " + V.etat(k)))
+	P.P.comp.cuisine = 210.; P.tableau(); verifier("progression des competences", is_equal_approx(P.niveaux.cuisine[2].value, .5) and P.lignes_.cuisine[1].text == "Niveau 1 · 50 % vers le 2", P.lignes_.cuisine[1].text); s.distV = 14.; for k in 60: s.pousser(Vector2(.3, -.2)); s.cadrer(.2)
+	verifier("la vue de loin se deplace jusqu’au bord", Vector2(s.vise.x, s.vise.z).distance_to(s.foyer) < .5, [s.vise, s.foyer]); s.recentrer()
 	verifier("la console tient a l’ecran", P.jauges.get_combined_minimum_size().x <= 1450., P.jauges.get_combined_minimum_size().x)
-	V.fermer(); verifier("menu du portail", P.actions("chemin").any(func(a: Dictionary) -> bool: return a.has("direct")) and P.actions("chemin").filter(func(a: Dictionary) -> bool: return a.has("cache")).size() == 5)
+	V.fermer(); verifier("la cabine", await faire("cabine", "Appeler un taxi") and V.visible); V.fermer(); verifier("les courses du taxi", P.actions("chemin").filter(func(a: Dictionary) -> bool: return a.has("cache")).size() == 5)
 func lieux() -> void: # la place, le bistrot, une sauvegarde en ville
 	var chez: Array = P.P.meubles.duplicate(true)
-	V.choisir("place"); P.vit(12); await arrivee(); verifier("on arrive a pied sur la place", V.ici() == "place", V.ici()); verifier("Lila y est le matin", not s.voisins.lila.absent and s.voisins.gus.absent)
+	V.choisir("place"); P.vit(12); await arrivee(); verifier("le taxi mene sur la place", V.ici() == "place", V.ici()); verifier("Lila y est le matin", not s.voisins.lila.absent and s.voisins.gus.absent)
 	verifier("la maison attend", P.P.sortie.chez.meubles.size() == chez.size() and P.P.meubles.size() == Ville.MEUBLES.place.size()); verifier("Odette est a sa place dans l’histoire", not s.voisins.has("odette")); await tout_faire("place")
 	verifier("petanque avec Lila une fois par jour", not V.neuf("boules_lila") and P.trouver_action("petanque", "Jouer à la pétanque avec Lila").si != ""); s.causerie.S.vu.lila = 1; var avant: int = P.rel().lila; s.causerie.ouvrir(s.voisins.lila); await images_(3); verifier("offrir la confiture", cliquer_bouton("Offrir un pot"), s.causerie.choix.get_children().map(func(x: Button) -> String: return x.text))
 	verifier("le cadeau plait", await attendre(func() -> bool: return P.rel().lila > avant or cliquer_bouton("Continuer") and false, 30.), "%d → %d" % [avant, P.rel().lila]); s.causerie.fermer()
