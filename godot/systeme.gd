@@ -3,7 +3,7 @@ class_name Systeme extends CanvasLayer
 var salon: Node3D; var partie: Partie; var corps := VBoxContainer.new(); var avant := 1; const NB := 4
 func _ready() -> void:
 	layer = 5; visible = false; var v := ColorRect.new(); v.theme = Style.theme(); v.color = Color(.05, .04, .02, .5); v.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(v); var c := CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); v.add_child(c)
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.papier(26)); c.add_child(p); corps.add_theme_constant_override("separation", 9); corps.custom_minimum_size.x = 540; p.add_child(corps)
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.papier(26)); c.add_child(p); corps.add_theme_constant_override("separation", 9); corps.custom_minimum_size.x = 540; Mobile.defiler(corps, p)
 static func fichier(n: int) -> String: return Createur.chemin().replace("personnage", "emplacement_%d" % n).replace("essai", "essai_emplacement_%d" % n)
 func ouvrir() -> void:
 	if not visible: avant = partie.vitesse; partie.vit(0); visible = true
@@ -18,7 +18,8 @@ func bouton(t: String, f: Callable) -> Button:
 	corps.add_child(b); return b
 func accueil() -> void:
 	vider("Menu"); texte("Ta partie s’enregistre aussi toute seule, et quand tu quittes."); bouton("Reprendre", fermer); bouton("Sauvegarder", emplacements.bind(true)); bouton("Charger une partie", emplacements.bind(false)); bouton("Volume des sons", volumes); bouton("Réglages de la caméra", reglages); bouton("Qualité graphique", qualites)
-	bouton("Modifier le personnage", func() -> void: partie.sauver(); partir("res://createur.tscn")); bouton("Nouvelle partie", nouvelle); bouton("Menu principal", func() -> void: partie.sauver(); partir("res://titre.tscn")); bouton("Enregistrer et quitter", func() -> void: partie.sauver(); get_tree().quit())
+	bouton("Modifier le personnage", func() -> void: partie.sauver(); partir("res://createur.tscn")); bouton("Nouvelle partie", nouvelle); bouton("Menu principal", func() -> void: partie.sauver(); partir("res://titre.tscn"))
+	if not OS.has_feature("ios"): bouton("Enregistrer et quitter", func() -> void: partie.sauver(); get_tree().quit())
 static func lire(n: int) -> Dictionary:
 	var f := fichier(n); var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
 	return o if o is Dictionary and o.get("partie") is Dictionary and o.get("personnage") is Dictionary else {}
@@ -66,13 +67,13 @@ func regler(v: float) -> void:
 	garder(); Sons.volumes(salon.sens); volumes()
 func reglages() -> void:
 	vider("Réglages de la caméra"); glissieres([["deplacer", "Vitesse de déplacement", .2], ["tourner", "Vitesse de rotation", .2], ["zoomer", "Vitesse du zoom", .2]], 2.5)
-	bouton("Deux doigts sur le trackpad : " + ("zoomer" if salon.sens.doigts > .5 else "déplacer la vue"), func() -> void: salon.sens.doigts = 0. if salon.sens.doigts > .5 else 1.; garder(); reglages())
+	if not Mobile.actif(): bouton("Deux doigts sur le trackpad : " + ("zoomer" if salon.sens.doigts > .5 else "déplacer la vue"), func() -> void: salon.sens.doigts = 0. if salon.sens.doigts > .5 else 1.; garder(); reglages())
 	bouton("Valeurs de départ", func() -> void: salon.sens.merge({deplacer = 1., tourner = 1., zoomer = 1., doigts = 0.}, true); garder(); reglages()); bouton("Retour", accueil)
 func qualites() -> void:
 	vider("Qualité graphique"); texte("Si le jeu rame ou s’arrête tout seul, choisis « Légère ».")
 	var q := int(salon.sens.qualite)
 	for n in Qualite.NOMS.size():
-		var b := bouton(Qualite.NOMS[n] + (" (%s sur cet ordinateur)" % Qualite.NOMS[Qualite.auto()].to_lower() if n == 0 else ""), func() -> void: salon.sens.qualite = float(n); garder(); regler_image(); qualites())
+		var b := bouton(Qualite.NOMS[n] + (" (%s sur cet appareil)" % Qualite.NOMS[Qualite.auto()].to_lower() if n == 0 else ""), func() -> void: salon.sens.qualite = float(n); garder(); regler_image(); qualites())
 		if n == q: b.theme_type_variation = "Actif"
 	bouton("Retour", accueil)
 func regler_image() -> void: Qualite.appliquer(salon); salon.cuire()

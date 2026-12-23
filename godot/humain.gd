@@ -8,7 +8,7 @@ const CLIPS := {idle = "f_idle_neutral_01", marche = "f_walk_neutral_01", assoir
 static func defaut() -> Dictionary: return {genre = 0.0, age = .08, muscle = .5, poids = .45, taille = .5, proportions = .75, poitrine = .5, origine = [0., 0., 1.], teint = 0.0, cheveux = "long01", c_cheveux = Color(.20, .10, .055), tenue = "female_casualsuit01", c_tenue = Color.WHITE, c_bas = Color.WHITE, chaussures = "shoes03", chapeau = "", yeux = Color("#6b3f16"), sourcils = "eyebrow001", traits = {"r-eye-scale-decr,l-eye-scale-decr|r-eye-scale-incr,l-eye-scale-incr": .35, "nose-scale-horiz-decr|nose-scale-horiz-incr": -.35, "chin-width-decr|chin-width-incr": -.4, "eyebrows-angle-down|eyebrows-angle-up": .4, "torso-vshape-decr|torso-vshape-incr": -.4}}
 static func charger() -> void:
 	if not H.is_empty(): return
-	var d := ProjectSettings.globalize_path("res://humains/"); H = JSON.parse_string(FileAccess.get_file_as_string(d + "formes.json")); B = FileAccess.get_file_as_bytes(d + "formes.bin"); MH = JSON.parse_string(FileAccess.get_file_as_string(d + "mouvements.json")); MB = FileAccess.get_file_as_bytes(d + "mouvements.bin").to_float32_array()
+	var d := "res://humains/"; H = JSON.parse_string(FileAccess.get_file_as_string(d + "formes.json")); B = FileAccess.get_file_as_bytes(d + "formes.bin"); MH = JSON.parse_string(FileAccess.get_file_as_string(d + "mouvements.json")); MB = FileAccess.get_file_as_bytes(d + "mouvements.bin").to_float32_array()
 	var code := """shader_type spatial; render_mode cull_disabled;
 uniform sampler2D d : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D n : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D ao : filter_linear_mipmap; uniform vec3 teinte : source_color = vec3(1.); uniform float force = 0.; uniform vec3 teinte_bas : source_color = vec3(1.); uniform float force_bas = 0.; uniform float moyenne = .5; uniform float moyenne_bas = .5; uniform float rugosite = .85; uniform float seuil = .4; uniform int sorte = 0; uniform float speculaire = .35;
 float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
@@ -20,7 +20,11 @@ void fragment(){ vec4 c = texture(d, UV); float l = lum(c.rgb); ALBEDO = mix(c.r
 static func ent(a: Array) -> PackedInt32Array: return B.slice(int(a[0]), int(a[0] + a[1])).to_int32_array()
 static func reels(a: Array) -> PackedFloat32Array: return B.slice(int(a[0]), int(a[0] + a[1])).to_float32_array()
 static func vec3(a: Array) -> PackedVector3Array: return B.slice(int(a[0]), int(a[0] + a[1])).to_vector3_array()
+static func cuite(n: String) -> Image: # image deja reduite et compressee pour les telephones (outils/mobile/cuire.gd), ou rien
+	var c := "res://cuit/%s.res" % n.get_basename(); return load(c) if ResourceLoader.exists(c) else null
+static func existe(n: String) -> bool: return ResourceLoader.exists("res://cuit/%s.res" % n.get_basename()) or FileAccess.file_exists("res://humains/tex/" + n)
 static func decoder(n: String) -> Array:
+	var pret := cuite(n); if pret: return [pret, pret.get_meta("moy"), pret.get_meta("mini")]
 	var i := Image.load_from_file(ProjectSettings.globalize_path("res://humains/tex/" + n)); var m := i.duplicate() as Image; m.convert(Image.FORMAT_RGBA8); m.resize(128, 128, Image.INTERPOLATE_BILINEAR); var s := 0.; var w := 0.
 	for x in 128:
 		for y in 128: var c := m.get_pixel(x, y).srgb_to_linear(); s += c.get_luminance() * c.a; w += c.a
@@ -181,7 +185,8 @@ func construire() -> void:
 		calees[n] = v
 	for i in P.size(): P[i].y -= sol
 	var m := ArrayMesh.new(); for k: String in EXPR: m.add_blend_shape(k)
-	m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE; var pe := StandardMaterial3D.new(); pe.albedo_texture = image("peau_%s.png" % peau()); pe.albedo_color = Color(1, .97, .93).lerp(Color(.62, .46, .36), maxf(0, p.teint)).lerp(Color(1.25, 1.22, 1.2), maxf(0, -p.teint)); pe.roughness = .6; pe.metallic_specular = .32; pe.subsurf_scatter_enabled = true; pe.subsurf_scatter_strength = .18; pe.subsurf_scatter_skin_mode = true; pe.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE; var pe := StandardMaterial3D.new(); pe.albedo_texture = image("peau_%s.png" % peau()); pe.albedo_color = Color(1, .97, .93).lerp(Color(.62, .46, .36), maxf(0, p.teint)).lerp(Color(1.25, 1.22, 1.2), maxf(0, -p.teint)); if Mobile.leger(): pe.albedo_color *= Color(1.42, 1.52, 1.62) # ce moteur n'eclaire pas sous la peau
+	pe.roughness = .6; pe.metallic_specular = .32; pe.subsurf_scatter_enabled = true; pe.subsurf_scatter_strength = .18; pe.subsurf_scatter_skin_mode = true; pe.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var tif := PackedByteArray()
 	if p.chapeau != "" and p.cheveux != "": # le chapeau ecrase les cheveux
 		var bord := 9.; for v: Vector3 in calees[p.chapeau]: bord = minf(bord, v.y)

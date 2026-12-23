@@ -2,6 +2,7 @@ class_name Createur extends Node3D
 static func studio(n: Node3D) -> void:
 	var w := WorldEnvironment.new(); var e := Environment.new(); var ci := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color(.62, .66, .72); pm.sky_horizon_color = Color(.85, .82, .78); pm.ground_horizon_color = Color(.6, .54, .48); pm.ground_bottom_color = Color(.32, .27, .23); pm.sun_angle_max = 0; ci.sky_material = pm
 	e.background_mode = Environment.BG_COLOR; e.background_color = Color("5f7d6d"); e.sky = ci; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.ambient_light_energy = .75; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.15; e.ssao_enabled = true; e.ssao_radius = .12; e.ssao_intensity = .6; w.environment = e; n.add_child(w)
+	if Mobile.leger(): e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .74, .70); e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED # sur ce moteur, la lumiere du ciel rend les vetements noirs
 	for l: Array in [[Vector3(-.48, -.55, 0), 1.08, Color(1., .95, .88), true], [Vector3(-.12, .6, 0), .6, Color(.8, .88, 1.), false], [Vector3(-.5, 2.7, 0), .7, Color(1., .92, .82), false]]: var o := DirectionalLight3D.new(); o.rotation = l[0]; o.light_energy = l[1]; o.light_color = l[2]; o.shadow_enabled = l[3]; o.light_angular_distance = 3; o.directional_shadow_max_distance = 8; o.shadow_bias = .05; o.shadow_normal_bias = 3.; o.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; n.add_child(o)
 static func chemin() -> String: # les controles n'ecrivent jamais sur le vrai personnage
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--p"): return "user://essai.json"
@@ -31,13 +32,13 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--photo="): photo = a.trim_prefix("--photo=")
 	Qualite.vue(get_viewport(), Qualite.niveau(reglages_())); studio(self); h.p = Humain.relire(fichier) if FileAccess.file_exists(fichier) else Galerie.personne("camille"); add_child(h); h.construire(); add_child(Sons.new()); add_child(cam); cam.fov = 28
 	var so := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = .62; cy.bottom_radius = .66; cy.height = .06; cy.radial_segments = 96; so.mesh = cy; so.position.y = -.03; var ms := StandardMaterial3D.new(); ms.albedo_color = Color(.62, .56, .48); ms.roughness = .6; so.material_override = ms; add_child(so)
-	interface(); rafraichir(); if photo != "": seance.call_deferred()
+	interface(); Mobile.laisser_passer(onglets); rafraichir(); if photo != "": seance.call_deferred()
 	if "--parcours" in OS.get_cmdline_user_args(): parcours(self, "Jouer")
 static func reglages_() -> Dictionary: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://reglages.json")) if FileAccess.file_exists("user://reglages.json") else null; return o if o is Dictionary else {}
 func interface() -> void:
 	var c := CanvasLayer.new(); add_child(c); var th: Theme = Style.theme().duplicate(); th.default_font_size = 15; th.set_constant("icon_max_width", "Button", 0); for k: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]: th.set_color("icon_%s_color" % k, "Button", Color.WHITE)
 	var ra := Control.new(); ra.set_anchors_preset(Control.PRESET_FULL_RECT); ra.mouse_filter = Control.MOUSE_FILTER_IGNORE; ra.theme = th; c.add_child(ra)
-	var pn := PanelContainer.new(); pn.add_theme_stylebox_override("panel", Style.papier(16)); ra.add_child(pn); pn.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); pn.offset_left = -452; pn.offset_right = -18; pn.offset_top = 18; pn.offset_bottom = -18
+	var pn := PanelContainer.new(); pn.add_theme_stylebox_override("panel", Style.papier(16)); ra.add_child(pn); pn.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); pn.offset_left = -452; pn.offset_right = -18 - Mobile.bord(); pn.offset_top = 18; pn.offset_bottom = -18
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); pn.add_child(v); var ti := Label.new(); ti.text = "Ton personnage"; ti.theme_type_variation = "Titre"; ti.add_theme_font_size_override("font_size", 26); v.add_child(ti)
 	onglets.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(onglets); onglets.tab_changed.connect(func(i: int) -> void: zoomV = [.55, .3, 1., 0., 1.][i])
 	var pg := page("Personne"); titre(pg, "Choisis quelqu’un, puis ajuste son allure dans les autres onglets."); galerie(pg)
@@ -52,8 +53,8 @@ func interface() -> void:
 	pg = page("Détails"); titre(pg, "Pour les curieux : des retouches légères, sans risque."); for q: Array in VISAGE + CORPS.slice(5): curseur(pg, q)
 	var b := HBoxContainer.new(); v.add_child(b)
 	for d: Array in ([["Menu", quitter_studio]] if neuve else []) + [["Au hasard", hasard], ["Annuler", revenir], ["Jouer", entrer]]: var x := Button.new(); x.text = d[0]; x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.focus_mode = Control.FOCUS_NONE; x.pressed.connect(d[1]); b.add_child(x); x.custom_minimum_size.y = 42; if d[0] == "Jouer": x.theme_type_variation = "Actif"
-	var ai := Label.new(); ai.text = "Glisser : tourner le personnage     Molette : zoom"; ai.position = Vector2(22, 18); ai.add_theme_color_override("font_color", Style.CREME); ai.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .5)); ra.add_child(ai)
-func page(n: String) -> VBoxContainer: var s := ScrollContainer.new(); s.name = n; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; onglets.add_child(s); var m := MarginContainer.new(); m.add_theme_constant_override("margin_right", 12); m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(m); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); m.add_child(v); return v
+	var ai := Label.new(); ai.text = "Glisser : tourner le personnage     Pincer : zoom" if Mobile.actif() else "Glisser : tourner le personnage     Molette : zoom"; ai.position = Vector2(22, 18); ai.add_theme_color_override("font_color", Style.CREME); ai.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .5)); ra.add_child(ai)
+func page(n: String) -> VBoxContainer: var s := Mobile.defileur(); s.name = n; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; onglets.add_child(s); var m := MarginContainer.new(); m.add_theme_constant_override("margin_right", 12); m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(m); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); m.add_child(v); return v
 func titre(p: Control, t: String) -> void: var l := Label.new(); l.text = t; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.theme_type_variation = "Pale"; p.add_child(l)
 func curseur(p: Control, d: Array) -> void:
 	var l := HBoxContainer.new(); p.add_child(l); var n := Label.new(); n.text = d[1]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_child(n); var e := Label.new(); e.theme_type_variation = "Pale"; e.add_theme_font_size_override("font_size", 13); l.add_child(e)
@@ -98,7 +99,7 @@ func galerie(p: Control) -> void:
 	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); p.add_child(g)
 	for id: String in Galerie.GENS:
 		var b := Button.new(); b.text = Galerie.GENS[id][0]; b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(120, 168); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.expand_icon = true; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		if FileAccess.file_exists("res://humains/tex/g_%s.png" % id): b.icon = Humain.image("g_%s.png" % id)
+		if Humain.existe("g_%s.png" % id): b.icon = Humain.image("g_%s.png" % id)
 		g.add_child(b); b.pressed.connect(func() -> void: retenir(); h.p = Galerie.personne(id); rafraichir())
 func paliers(p: Control, cle: String, l: Array) -> void:
 	var g := HBoxContainer.new(); p.add_child(g); var bs := []
@@ -117,7 +118,19 @@ func quitter_studio() -> void: neuve = false; get_tree().change_scene_to_file("r
 func _process(dt: float) -> void:
 	if sale: sale = false; h.construire()
 	var k := 1 - exp(-dt * 7); az = lerpf(az, azV, k); zoom = lerpf(zoom, zoomV, k); h.rotation.y = az; var ty := lerpf(h.hanche0 * .98, h.sq.get_bone_global_pose(h.rang.tete).origin.y + .04, zoom); var di := lerpf(4.6, 1.35, zoom) * h.hanche0 / .95; var vp := get_viewport().get_visible_rect().size; var dec := 470. / vp.x * di * tan(deg_to_rad(14)) * vp.x / vp.y; cam.look_at_from_position(Vector3(dec, ty + .08 * di, di), Vector3(dec, ty, 0))
+var doigts := {}
+func retour() -> void: # bouton retour d'Android
+	if neuve or not FileAccess.file_exists(fichier): quitter_studio()
+	else: entrer()
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed: doigts[e.index] = e.position
+		else: doigts.erase(e.index)
+		return
+	if e is InputEventScreenDrag:
+		if doigts.size() == 2 and doigts.has(e.index): var b: Vector2 = doigts.values()[1 if doigts.keys()[0] == e.index else 0]; zoomV = clampf(zoomV + (e.position.distance_to(b) - doigts[e.index].distance_to(b)) * .004, 0, 1.15)
+		doigts[e.index] = e.position; return
+	if doigts.size() > 1: return
 	if e is InputEventMouseMotion and e.button_mask != 0: azV += e.relative.x * .006
 	elif e is InputEventPanGesture: zoomV = clampf(zoomV - e.delta.y * .012, 0, 1.15); azV += e.delta.x * .012
 	elif e is InputEventMagnifyGesture: zoomV = clampf(zoomV + (e.factor - 1) * 2, 0, 1.15)

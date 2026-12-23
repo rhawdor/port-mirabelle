@@ -119,6 +119,6 @@ func _process(dt: float) -> void:
 		b[2] -= dt
 		if b[2] <= 0.: b[0].queue_free(); bulles.erase(b)
 		else: placer(b[0], b[1], b[3])
-	var s: Voisin = salon.voisin_sous(rac.get_global_mouse_position()) if v == null and not salon.partie.recit_ouvert and not salon.partie.amenager.visible and get_viewport().gui_get_hovered_control() == null else null; survol.visible = s != null
+	var s: Voisin = salon.voisin_sous(rac.get_global_mouse_position()) if v == null and Mobile.survole() and not salon.partie.recit_ouvert and not salon.partie.amenager.visible and get_viewport().gui_get_hovered_control() == null else null; survol.visible = s != null
 	if s == null: salon.montrer_nom(survol, rac.get_global_mouse_position(), v == null)
 	if s: survol.text = "%s · amitié %d" % [Voisin.QUI[s.id].nom, S.rel[s.id]]; survol.reset_size(); placer(survol, s, 0)

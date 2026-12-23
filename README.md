@@ -54,6 +54,28 @@ Les scripts tournent sur un Mac avec puce Apple. Les moteurs ne sont pas dans le
 
 Ouvre d'abord le projet une fois dans Godot, puis lance `refaire-l-application.sh` ou `refaire-l-installateur-windows.sh`.
 
+## Sur téléphone et tablette
+
+Le jeu se joue en paysage, au doigt : toucher pour agir, glisser pour déplacer la vue, pincer pour zoomer, pivoter deux doigts pour tourner. Il faut les [modèles d'export](https://godotengine.org/download) de Godot 4.8 (dans Godot : Éditeur, « Gérer les modèles d'exportation »).
+
+**iPhone et iPad (iOS 16 ou plus)** : il faut un Mac avec Xcode et un compte Apple.
+
+1. Lance `./refaire-le-projet-iphone.sh`. Il crée `Port-Mirabelle-iPhone/Port-Mirabelle.xcodeproj`.
+2. Ouvre ce projet dans Xcode. Dans « Signing & Capabilities », choisis ton équipe et, si Xcode le refuse, un autre « Bundle Identifier ».
+3. Branche l'iPhone, active le mode développeur (Réglages, Confidentialité et sécurité), choisis-le en haut de la fenêtre et appuie sur ▶.
+
+Avec un compte Apple gratuit, l'application est à réinstaller tous les 7 jours. Pour ne pas refaire l'étape 2 à chaque fois : `EQUIPE=ABCDE12345 IDENTIFIANT=mon.identifiant ./refaire-le-projet-iphone.sh`.
+
+**Android (64 bits, Android 7 ou plus)** : lance `./refaire-l-application-android.sh`. Il faut Java 17 ou plus et le SDK Android (`platform-tools`, `cmdline-tools/latest`, `build-tools/36.1.0`, `platforms/android-36`) ; `ANDROID_HOME` et `JAVA_HOME` disent où ils sont. La clé de signature est créée dans `~/.port-mirabelle/` : garde-la, elle sert aux mises à jour.
+
+Pour essayer l'interface tactile sur ordinateur :
+
+```bash
+godot --path godot --rendering-method mobile -- --mobile
+```
+
+Contrôle automatique des gestes : `godot --headless --path godot -- --mobile --pdoigts`.
+
 ## Licences
 
 Le code du jeu est sous licence MIT (voir [LICENSE](LICENSE)). Les éléments externes gardent la leur : voir [CREDITS.md](CREDITS.md).

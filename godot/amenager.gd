@@ -5,14 +5,17 @@ const CONSTRUIRE := ["Murs", "Portes", "Fenêtres", "Papiers peints", "Sols"]; c
 const AIDES := {"Murs": "Choisis un outil, puis glisse sur le sol pour tracer.", "Portes": "Choisis une porte et clique sur un mur, ou clique sur une porte pour la modifier.", "Fenêtres": "Choisis une fenêtre et clique sur un mur, ou clique sur une fenêtre pour la modifier.", "Papiers peints": "Choisis un revêtement, puis clique sur un mur.", "Sols": "Choisis un sol, puis clique dans une pièce.", "Améliorations": "Des équipements installés une fois pour toutes."}
 var salon: Node3D; var partie: Partie; var main := {}; var fantome: MeshInstance3D; var rot := 0.; var haut := 0.; var ok := false; var pourquoi := ""; var poses := {}; var sigs := {}; var cles := {}; var accroches := {}
 var rayon := "Salon"; var outil := {}; var choisi := {}; var trace_ := Vector2.INF; var bout := Vector2.INF; var piece_ := true; var couleur := "blanc"; var tissu := ""; var passe := []; var futur := []; var lumieres := {}; var touche_ := false; var marque := ""; var surligne: MeshInstance3D; var grille: MeshInstance3D; var travaux := false
-var ligne := HBoxContainer.new(); var onglets := HFlowContainer.new(); var nuances := HBoxContainer.new(); var defil := ScrollContainer.new(); var info := Label.new(); var vendre_: Button; var tourner_: Button; var portee_: Button; var vue_: Button; var arriere_: Button; var avant_: Button; var argent := Label.new(); var vert := StandardMaterial3D.new(); var vues := {}; var vu := []; var passage := false
+var ligne := HBoxContainer.new(); var onglets: Container = HFlowContainer.new(); var nuances := HBoxContainer.new(); var defil := Mobile.defileur(); var info := Label.new(); var vendre_: Button; var tourner_: Button; var portee_: Button; var poser_: Button; var visee := Vector2.ZERO; var glisse_ := false; var appui_ := Vector2.INF; var vue_: Button; var arriere_: Button; var avant_: Button; var argent := Label.new(); var vert := StandardMaterial3D.new(); var vues := {}; var vu := []; var passage := false
 func _ready() -> void:
-	layer = 3; visible = false; var p := PanelContainer.new(); p.theme = Style.theme(true); p.add_theme_stylebox_override("panel", Style.console(12)); add_child(p); p.anchor_right = 1; p.anchor_top = 1; p.anchor_bottom = 1; p.offset_left = 12; p.offset_right = -12; p.offset_bottom = -12; p.offset_top = -12; p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	layer = 3; visible = false; var p := PanelContainer.new(); p.theme = Style.theme(true); p.add_theme_stylebox_override("panel", Style.console(12)); add_child(p); p.anchor_right = 1; p.anchor_top = 1; p.anchor_bottom = 1; p.offset_left = 12 + Mobile.bord(); p.offset_right = -12 - Mobile.bord(); p.offset_bottom = -12; p.offset_top = -12; p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); p.add_child(v); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h); argent.theme_type_variation = "Titre"; argent.add_theme_color_override("font_color", Style.MIRABELLE); h.add_child(argent)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL;  info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.add_child(info); h.add_child(nuances); nuances.add_theme_constant_override("separation", 4)
-	tourner_ = partie.touche("Tourner (T)", tourner); vendre_ = partie.touche("Vendre", vendre); portee_ = partie.touche("", func() -> void: piece_ = not piece_; dire()); arriere_ = partie.touche("Annuler", defaire); avant_ = partie.touche("Rétablir", refaire); vue_ = partie.touche("", func() -> void: salon.vue_murs = (salon.vue_murs + 1) % 3; dire())
-	for b: Button in [tourner_, vendre_, portee_, arriere_, avant_, vue_, fini_()]: b.add_theme_font_size_override("font_size", 15); h.add_child(b)
-	v.add_child(onglets); onglets.add_theme_constant_override("h_separation", 5); onglets.add_theme_constant_override("v_separation", 4)
+	tourner_ = partie.touche("Tourner" if Mobile.actif() else "Tourner (T)", tourner); vendre_ = partie.touche("Vendre", vendre); portee_ = partie.touche("", func() -> void: piece_ = not piece_; dire()); arriere_ = partie.touche("Annuler", defaire); avant_ = partie.touche("Rétablir", refaire); vue_ = partie.touche("", func() -> void: salon.vue_murs = (salon.vue_murs + 1) % 3; dire())
+	poser_ = partie.touche("Poser", poser_ici); poser_.theme_type_variation = "Actif"
+	for b: Button in [poser_, tourner_, vendre_, portee_, arriere_, avant_, vue_, fini_()]: b.add_theme_font_size_override("font_size", 15); h.add_child(b)
+	if Mobile.actif(): var so := Mobile.defileur(); so.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; so.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; onglets = HBoxContainer.new(); so.add_child(onglets); v.add_child(so) # une seule rangee, qui defile
+	else: v.add_child(onglets)
+	onglets.add_theme_constant_override("h_separation", 5); onglets.add_theme_constant_override("v_separation", 4)
 	defil.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; defil.custom_minimum_size.y = 180; v.add_child(defil); ligne.add_theme_constant_override("separation", 6); defil.add_child(ligne); vert.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; vert.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; vert.cull_mode = BaseMaterial3D.CULL_DISABLED
 	grille = MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Plan.TERRAIN.size; grille.mesh = pl; grille.position = Vector3(Plan.TERRAIN.get_center().x, .03, Plan.TERRAIN.get_center().y); grille.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; grille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; grille.visible = false
 	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded, shadows_disabled, cull_disabled; varying vec3 q; void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; } void fragment() { vec2 a = (q.xz - vec2(-3.68, -2.88)) / 1.; vec2 b = a * 5.; vec2 f = abs(fract(a - .5) - .5) / fwidth(a); vec2 g = abs(fract(b - .5) - .5) / fwidth(b); ALBEDO = vec3(.75, .9, 1.); ALPHA = max((1. - min(min(f.x, f.y), 1.)) * .5, (1. - min(min(g.x, g.y), 1.)) * .13); }"; var sm := ShaderMaterial.new(); sm.shader = sh; grille.material_override = sm; salon.add_child.call_deferred(grille)
@@ -44,7 +47,7 @@ func remplir() -> void:
 	for c: Node in ligne.get_children() + onglets.get_children(): c.get_parent().remove_child(c); c.queue_free()
 	for r: String in Meubles.RAYONS + ["Améliorations"] + CONSTRUIRE:
 		if r == "Salon" or r == "Murs": var l := Style.etiquette("Meubler" if r == "Salon" else "Construire", "Titre", 16); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; onglets.add_child(l)
-		var b := partie.touche(r, aller_rayon.bind(r)); b.add_theme_font_size_override("font_size", 14); b.theme_type_variation = "Actif" if r == rayon else ("Travaux" if r in CONSTRUIRE else ""); onglets.add_child(b)
+		var b := partie.touche(r, aller_rayon.bind(r)); Mobile.laisser_passer(b); b.add_theme_font_size_override("font_size", 14); b.theme_type_variation = "Actif" if r == rayon else ("Travaux" if r in CONSTRUIRE else ""); onglets.add_child(b)
 	var A: int = partie.P.argent
 	match rayon:
 		"Améliorations": for id: String in MIEUX: var q: Array = MIEUX[id]; var a: bool = partie.P.mieux.has(id); carte(q[0], "%d ƒ" % q[1], "installé" if a else q[2], null, ameliorer.bind(id), a or A < q[1])
@@ -69,7 +72,7 @@ func carte(nom: String, prix: String, note: String, img: Variant, f: Callable, n
 	elif img: for m: StandardMaterial3D in (img if img is Array else [img]): var i2 := TextureRect.new(); i2.texture = m.albedo_texture; i2.modulate = m.albedo_color; i2.custom_minimum_size = Vector2(90, 72 / (img.size() if img is Array else 1)); i2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; i2.clip_contents = true; i2.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(i2)
 	for q: Array in [[nom, 14, Style.ENCRE], [prix, 14, Color("a0520f")], [note, 12, Style.ENCRE_PALE]]:
 		if q[0] == "": continue
-		var l := Label.new(); l.text = q[0]; l.add_theme_font_size_override("font_size", q[1]); l.add_theme_color_override("font_color", q[2] if not non else Color("8c7a58")); l.add_theme_constant_override("line_spacing", -3); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l)
+		var l := Label.new(); l.text = Mobile.dit(q[0]); l.add_theme_font_size_override("font_size", q[1]); l.add_theme_color_override("font_color", q[2] if not non else Color("8c7a58")); l.add_theme_constant_override("line_spacing", -3); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l)
 func echantillon(k: String) -> Variant: var q: Array = Plan.PAPIERS[k]; return [salon.plan.mat(q[4]), salon.M.faienceMur if q[5] == "faience" else salon.plan.mat(q[5])] if q[3] == "bande" else salon.plan.mat(k)
 func dessin(k: String) -> Texture2D: # petits schemas des outils
 	var i := Image.create(90, 78, false, Image.FORMAT_RGBA8); var c := Style.ENCRE; var l: Array = {mur = [Rect2i(12, 36, 66, 7)], piece = [Rect2i(14, 12, 62, 6), Rect2i(14, 60, 62, 6), Rect2i(14, 12, 6, 54), Rect2i(70, 12, 6, 54)], abattre = [Rect2i(8, 36, 26, 7), Rect2i(56, 36, 26, 7)]}[k]
@@ -104,17 +107,21 @@ func pastille(nom: String, c: Color, on: bool, f: Callable, t := "") -> void:
 func dire(t := "") -> void:
 	argent.text = "%d ƒ" % partie.P.argent; var tenu := not main.is_empty(); var ouv := not ouverture().is_empty(); vendre_.visible = tenu and main.u > 0 and main.id != "radio" or ouv; tourner_.visible = tenu and Meubles.genre(main.id) != "mur"; arriere_.disabled = passe.is_empty() and not tenu; avant_.disabled = futur.is_empty(); portee_.visible = rayon == "Papiers peints"; portee_.text = "Toute la pièce" if piece_ else "Un seul mur"; vue_.text = ["Murs : coupés", "Murs : entiers", "Murs : baissés"][salon.vue_murs]
 	if vendre_.visible: vendre_.text = "Retirer" if ouv else "Vendre (%d ƒ)" % Meubles.reprise(main)
-	if t != "": info.text = t
+	poser_.visible = Mobile.actif() and tenu; if poser_.visible: poser_.disabled = not ok
+	if t != "": info.text = Mobile.dit(t)
+	elif tenu and Mobile.actif(): info.text = "Glisse pour placer : " + Meubles.C[main.id][0] if ok else pourquoi
 	elif tenu: info.text = (Meubles.C[main.id][0] + " : clique pour poser. Échap : reposer.") if ok else pourquoi
 	elif ouv: info.text = "%s : couleur à droite, ou choisis un autre modèle." % (Plan.PORTES if ouverture().t == "p" else Plan.FENETRES)[ouverture().s][0]
-	elif outil.is_empty(): info.text = AIDES.get(rayon, "Choisis un meuble, ou clique sur un meuble de la maison pour le déplacer ou le vendre.")
+	elif outil.is_empty(): info.text = Mobile.dit(AIDES.get(rayon, "Choisis un meuble, ou clique sur un meuble de la maison pour le déplacer ou le vendre."))
 func non(t: String) -> void: dire(t); partie.son("mal", -16.)
 # ---------- meubles ----------
-func acheter(id: String) -> void: lacher(); main = {u = 0, id = id}; rot = 0.; montrer(); teintes()
+func pointeur() -> Vector2: return visee if Mobile.actif() else get_viewport().get_mouse_position()
+func poser_ici() -> void: if not main.is_empty() and ok: poser(main.id, Vector2(fantome.position.x, fantome.position.z), rot)
+func acheter(id: String) -> void: visee = get_viewport().get_visible_rect().size * Vector2(.5, .3); lacher(); main = {u = 0, id = id}; rot = 0.; montrer(); teintes()
 func montrer() -> void:
 	fantome = salon.meubles.modele(main.id, salon, main.get("c", "")); for q: Dictionary in main.get("dessus", []): var g: MeshInstance3D = salon.meubles.modele(q.m.id, fantome, q.m.get("c", "")); g.position = Vector3(q.p.x, Meubles.C[main.id][8], q.p.y); g.rotation.y = q.r
 	for g: Node in [fantome] + fantome.find_children("*", "MeshInstance3D", true, false): g.material_overlay = vert; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	suivre(get_viewport().get_mouse_position()); dire()
+	suivre(pointeur()); dire()
 func oublier() -> void: if fantome: fantome.queue_free(); fantome = null
 func lacher() -> void: # on repose ce qu'on tenait, sans rien acheter
 	oublier(); var m := main; main = {}
@@ -122,7 +129,7 @@ func lacher() -> void: # on repose ce qu'on tenait, sans rien acheter
 	if not m.is_empty() and m.u > 0: installer()
 	if not m.is_empty(): teintes()
 	dire()
-func tourner() -> void: if not main.is_empty(): rot = wrapf(snappedf(rot, PI / 2) + PI / 2, 0, TAU); suivre(get_viewport().get_mouse_position())
+func tourner() -> void: if not main.is_empty(): rot = wrapf(snappedf(rot, PI / 2) + PI / 2, 0, TAU); suivre(pointeur())
 func teindre(k: String) -> void: main.c = "" if main.get("c", "") == k else k; oublier(); montrer(); teintes()
 func vendre() -> void:
 	if not ouverture().is_empty():
@@ -303,6 +310,8 @@ func devis(v: Dictionary) -> Array: # papier : [faces, prix]
 	return [f, ceili(m * Plan.PAPIERS[outil.s][1])]
 func futur_trou(v: Dictionary) -> Dictionary: var o := {t = outil.k, s = outil.s, p = snappedf(v.t, .1), c = couleur, r = tissu if outil.k == "f" else ""}; o.p = caler(v.w, o); return o
 func cliquer(s: Vector2) -> void:
+	visee = s
+	if not main.is_empty() and Mobile.actif(): suivre(s); return # on ajuste, puis on touche « Poser »
 	if not main.is_empty():
 		suivre(s); if not ok: partie.son("mal", -16.); return
 		poser(main.id, Vector2(fantome.position.x, fantome.position.z), rot); return
@@ -375,13 +384,14 @@ func survoler(s: Vector2) -> void: # ce que ferait un clic ici
 		_: surligner([], true)
 func _process(_dt: float) -> void:
 	if visible:
-		if fantome: suivre(get_viewport().get_mouse_position()); surligner([], true)
-		else: survoler(get_viewport().get_mouse_position())
+		if fantome: suivre(pointeur()); surligner([], true)
+		else: survoler(pointeur())
 	var c: Vector3 = salon.cam.global_position; var v: Vector3 = salon.vise
 	for u: int in poses: # un meuble haut entre la camera et la scene s'efface
 		var g: MeshInstance3D = poses[u]; if accroches.has(u) or g.get_aabb().size.y < 1.13 or g.position.y > .1: continue
 		var b := g.global_transform * g.get_aabb(); var devant: bool = not visible and (b.grow(.15).has_point(c) or [.35, .8, v.y].any(func(y: float) -> bool: return b.grow(.12).intersects_segment(c, c.lerp(Vector3(v.x, y, v.z), .82)) != null)); g.transparency = move_toward(g.transparency, .82 if devant else 0., .08)
 func _unhandled_input(e: InputEvent) -> void: # tracer un mur : appuyer, glisser, relacher
+	if visible and Mobile.actif() and salon.doigts.size() < 2 and glisser_meuble(e): get_viewport().set_input_as_handled(); return
 	if not visible or outil.get("t", "") not in ["mur", "piece"] or not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT: return
 	get_viewport().set_input_as_handled()
 	var p := au_sol(e.position)
@@ -392,6 +402,17 @@ func _unhandled_input(e: InputEvent) -> void: # tracer un mur : appuyer, glisser
 		var l := tracer(trace_, bout); trace_ = Vector2.INF; if l.is_empty(): return
 		var r: Dictionary = salon.plan.ajouter(l); if r.has("non"): non(r.non)
 		else: changer(r.murs, ceili(r.m * MUR))
+func glisser_meuble(e: InputEvent) -> bool: # au doigt, le meuble suit le mouvement sans etre cache par le doigt
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		var fini: bool = glisse_ and not e.pressed; glisse_ = false; appui_ = e.position if e.pressed else Vector2.INF
+		if e.pressed and fantome == null: visee = e.position
+		return fini
+	if not e is InputEventMouseMotion or not e.button_mask & MOUSE_BUTTON_MASK_LEFT: return false
+	if fantome == null: visee = e.position; return false
+	if appui_ == Vector2.INF: return false
+	if not glisse_ and e.position.distance_to(appui_) > 14.: glisse_ = true
+	if glisse_: visee += e.relative
+	return true
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
 	var cmd: bool = e.is_command_or_control_pressed()
