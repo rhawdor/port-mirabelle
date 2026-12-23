@@ -5,8 +5,9 @@ Un jeu de simulation de vie avec une histoire. Tu hérites de la maison d'Odette
 ![Écran titre](images/ecran-titre.png)
 
 - Une histoire en missions, avec des voisins qui ont leur caractère et leurs habitudes
+- Un chapitre deux sur l'île de la Quetsche : une deuxième maison, plus grande, un phare à rallumer et des meubles rares à débloquer
 - Huit besoins à surveiller, trois compétences, un métier, des pannes et des factures
-- Un éditeur de maison : murs, portes, fenêtres, papiers peints, sols et une cinquantaine de meubles
+- Un éditeur de maison : murs, portes, fenêtres, papiers peints, sols et une soixantaine de meubles
 - Des dialogues en français, avec des voix
 - Des personnages prêts à jouer, que l'on peut ajuster
 

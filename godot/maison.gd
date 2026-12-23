@@ -38,4 +38,7 @@ func jardin() -> void:
 		for k in 62: var d := Vector3(al.randfn(), al.randfn() * .7, al.randfn()) * .26; s.feuille(o, M.feuillage, b + d, Vector3(al.randfn(), al.randf_range(-.4, .6), al.randfn()), al.randf_range(.12, .19), .05, .3)
 		for k in 6: o.tour(M.prune, b + Vector3(al.randfn() * .28, al.randf_range(-.34, .1), al.randfn() * .28), [[0, 0], [.016, .005], [.024, .022], [.018, .04], [0, .045]], 10)
 	o.finir(s); objet("mirabellier", "Mirabellier", base + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 1.2), Vector2(-.95, 4.95), -PI / 2 - .4)
-func batir() -> void: jardin(); objet("chemin", "Chemin du port", Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)
+func batir() -> void:
+	var ile: bool = s.partie.sur_ile(); if ile: Ile.jardin(self)
+	else: jardin()
+	objet("chemin", "Chemin du ponton" if ile else "Chemin du port", Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)

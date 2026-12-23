@@ -17,7 +17,7 @@ func _init() -> void:
 		for t: String in Dialogues.ADIEU[id] + Dialogues.FINI[id]: note(id, t)
 		for t: String in Dialogues.NOTE.get(id, {}).values(): note(id, t)
 		pages(Causerie.ENTREE[id], id); pages(Causerie.SECRET[id][1], id); note(id, "Voilà. Tu sais tout ce que je sais." if id != "regis" else "Cette conversation n’a pas eu lieu.")
-	for l: Array in [Partie.LETTRE, Partie.INTRO, Histoire.MESSAGE, Histoire.COFFRET, Histoire.CLE, Histoire.PHARE, Histoire.ANTENNE, Histoire.REGIS_LOI, Histoire.REGIS_AMI, Histoire.EPILOGUE.loi, Histoire.EPILOGUE.ami]: pages(l)
+	for l: Array in [Partie.LETTRE, Partie.INTRO, Histoire.MESSAGE, Histoire.COFFRET, Histoire.CLE, Histoire.PHARE, Histoire.ANTENNE, Histoire.REGIS_LOI, Histoire.REGIS_AMI, Histoire.EPILOGUE.loi, Histoire.EPILOGUE.ami] + Chapitre2.recits(): pages(l)
 	for m: Dictionary in Partie.MISSIONS: pages(m.get("fin", []))
 	note("moi", "Regarde-toi. Tu es formidable. Enfin, tu es là.")
 	FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE).store_string(JSON.stringify(o)); quit()

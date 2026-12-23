@@ -1,7 +1,7 @@
 class_name Sons extends Node
 # Tout ce qui s'entend : effets places dans la maison, voix en charabia, ambiance, radio et musique
 const ACTES := { # objet : [son, en continu, volume, son de fin]
-	douche = ["douche", true, -9, ""], lavabo = ["eau", true, -14, ""], evier = ["eau", true, -11, "couverts"], gaziniere = ["cuisson", true, -7, "couverts"], frigo = ["mange", false, -8, ""], biblio = ["page", false, -9, ""], bureau = ["machine", false, -9, "papier"], lit = ["ronfle", false, -13, ""], mirabellier = ["feuilles", false, -8, ""], wc = ["", false, 0, "chasse"], boite = ["papier", false, -6, ""], telephone = ["", false, 0, ""], radio = ["", false, 0, ""]}
+	douche = ["douche", true, -9, ""], lavabo = ["eau", true, -14, ""], evier = ["eau", true, -11, "couverts"], gaziniere = ["cuisson", true, -7, "couverts"], frigo = ["mange", false, -8, ""], biblio = ["page", false, -9, ""], bureau = ["machine", false, -9, "papier"], lit = ["ronfle", false, -13, ""], mirabellier = ["feuilles", false, -8, ""], quetschier = ["feuilles", false, -8, ""], wc = ["", false, 0, "chasse"], boite = ["papier", false, -6, ""], telephone = ["", false, 0, ""], radio = ["", false, 0, ""]}
 const STATIONS := [["bossa", "Radio Noyau 98.7"], ["valse", "Radio Quai, accordéon"], ["nuit", "La Voix du phare"]]
 const REGLABLES := {musique = "Musique", effets = "Bruitages", voix = "Voix", ambiance = "Ambiance"}
 var salon: Node3D; var tenus := {}; var chemins := {}; var tour_voix := 0; var fond: AudioStreamPlayer; var pause_fond := 12.; var acte := {}; var relance := 0.
@@ -18,7 +18,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(brancher)
 	for b in get_parent().find_children("*", "BaseButton", true, false): brancher(b)
 	if salon == null: return
-	volumes(salon.sens); tenir("mer", "mer", Vector3.INF, -27, "ambiance"); placer()
+	volumes(salon.sens); tenir("mer", "mer", Vector3.INF, -19 if salon.partie.sur_ile() else -27, "ambiance"); placer()
 func brancher(n: Node) -> void: if n is BaseButton and not n.pressed.is_connected(clic): n.pressed.connect(clic)
 func clic() -> void: if is_inside_tree(): jouer("clic", Vector3.INF, -16)
 func ou(id: String) -> Vector3: return salon.maison.objets[id].boite.get_center() if salon.maison.objets.has(id) else Vector3.INF
@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 	if nuit: tenir("nuit", "grillons", Vector3.INF, -25, "ambiance"); lacher("jour")
 	else: tenir("jour", "oiseaux", Vector3.INF, -21, "ambiance"); lacher("nuit")
 	if P.feu.is_empty(): lacher("feu"); lacher("alarme")
-	else: tenir("feu", "feu", Vector3(4.8, .9, -2.44), -2); tenir("alarme", "alarme", ou("gaziniere"), -17)
+	else: tenir("feu", "feu", ou("gaziniere"), -2); tenir("alarme", "alarme", ou("gaziniere"), -17)
 	# radio, sinon une musique discrete de temps en temps
 	var st := int(P.P.f.get("station", 0)); 
 	for i in STATIONS.size():

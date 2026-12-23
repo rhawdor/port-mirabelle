@@ -43,6 +43,7 @@ func aller_rayon(r: String) -> void: lacher(); rayon = r; outil = {}; choisi = {
 func remplir() -> void:
 	for c: Node in ligne.get_children() + onglets.get_children(): c.get_parent().remove_child(c); c.queue_free()
 	for r: String in Meubles.RAYONS + ["Améliorations"] + CONSTRUIRE:
+		if r == "Trésors de l’île" and partie.P.m < Partie.CH2: continue # rien ne l'annonce avant le chapitre deux
 		if r == "Salon" or r == "Murs": var l := Style.etiquette("Meubler" if r == "Salon" else "Construire", "Titre", 16); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; onglets.add_child(l)
 		var b := partie.touche(r, aller_rayon.bind(r)); b.add_theme_font_size_override("font_size", 14); b.theme_type_variation = "Actif" if r == rayon else ("Travaux" if r in CONSTRUIRE else ""); onglets.add_child(b)
 	var A: int = partie.P.argent
@@ -57,12 +58,15 @@ func remplir() -> void:
 				var q: Array = Plan.PAPIERS[k]; if q[2] != fam: fam = q[2]; titre(fam)
 				carte(q[0], "%d ƒ le mètre" % q[1], "", echantillon(k), prendre_outil.bind({t = "papier", s = k}), false, outil.get("s") == k)
 		"Sols": for k: String in Plan.SOLS: var q: Array = Plan.SOLS[k]; carte(q[0], "%d ƒ le m²" % q[1], "", salon.plan.mat_sol(k), prendre_outil.bind({t = "sol", s = k}), false, outil.get("s") == k)
-		_: for id: String in Meubles.C: var q: Array = Meubles.C[id]; if q[5] == rayon: carte(q[0], "%d ƒ" % q[1], "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
+		_: for id: String in Meubles.C:
+			var q: Array = Meubles.C[id]; if q[5] != rayon: continue
+			var b := Meubles.bloque(id, partie.P.m); if b != "": carte(q[0], "À débloquer", "« %s »" % b, vue(id), acheter.bind(id), true); continue
+			carte(q[0], "%d ƒ" % q[1], "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
 	teintes(); dire()
 func fini_() -> Button: var b := partie.touche("Terminer", fermer); b.theme_type_variation = "Actif"; return b
 func titre(t: String) -> void: var l := Label.new(); l.text = t.replace(" ", "\n"); l.theme_type_variation = "Titre"; l.add_theme_font_size_override("font_size", 15); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ligne.add_child(l)
 func carte(nom: String, prix: String, note: String, img: Variant, f: Callable, non: bool, actif := false) -> void: # img : photo, matiere, ou deux matieres superposees
-	var b := partie.touche("", f); b.disabled = non; b.custom_minimum_size = Vector2(118, 168); b.mouse_filter = Control.MOUSE_FILTER_PASS; ligne.add_child(b); b.theme = Style.theme(); b.tooltip_text = "Il te manque de l’argent." if non and note != "installé" else ""
+	var b := partie.touche("", f); b.disabled = non; b.custom_minimum_size = Vector2(118, 168); b.mouse_filter = Control.MOUSE_FILTER_PASS; ligne.add_child(b); b.theme = Style.theme(); b.tooltip_text = ("Termine la mission %s." % note if prix == "À débloquer" else "Il te manque de l’argent.") if non and note != "installé" else ""
 	if actif: for e: String in ["normal", "hover"]: b.add_theme_stylebox_override(e, Style.cadre(Color("fff6dc"), Style.MIRABELLE, 6, 8, 4, 0))
 	var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.offset_left = 6; v.offset_right = -6; v.offset_top = 6; v.offset_bottom = -4; v.add_theme_constant_override("separation", 1); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(v)
 	if img is Texture2D: var i := TextureRect.new(); i.texture = img; i.custom_minimum_size = Vector2(90, 72); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; i.modulate.a = .4 if non else 1.; var fo := PanelContainer.new(); fo.add_theme_stylebox_override("panel", Style.rond(Color("c3d0bd"))); fo.mouse_filter = Control.MOUSE_FILTER_IGNORE; fo.add_child(i); v.add_child(fo)
@@ -239,6 +243,9 @@ func decrire(k: String, m: Dictionary, g: MeshInstance3D) -> void: # comment on 
 		"chaise": plus.assise = [au.call(0, 0), r, -.085]
 		"wc": plus.assise = [au.call(0, .02), r, -.115]
 		"bureau": plus.assise = [au.call(-.1, .34), r + PI, -.085]
+		"hamac": plus.assise = [au.call(.05, -.02), r, -.04]
+		"sabot": plus.assise = [au.call(-.34, 0) + Vector3(0, .2, 0), r + PI / 2, -.08]
+		"bain": plus.assise = [au.call(0, -.38), r, .02]
 		"piano": plus.assise = [au.call(0, .36), r + PI, -.02]
 		"lit": plus.merge({plat = g.get_meta("plat"), bosse = g.get_meta("bosse")})
 		"douche": plus.merge({rideau = g.get_meta("rideau"), dedans = au.call(-.02, -.01) + Vector3(0, .1, 0)})
