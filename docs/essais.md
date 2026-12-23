@@ -21,7 +21,6 @@
 `DELAI=280 outils/essayer.sh --image "--pville --vues=maison,place:21 --dist=9 --az=.4"`, en arrière-plan : une à deux minutes par image. Vues : `maison`, `maison_lit`, `maison_douche`, `maison_wc`, `maison_telephone`, `rue`, `carte`, `place`, `bistrot`, `gus`, `lila`, `regis` ; `:21` règle l'heure. Moteur « compatibility » : couleurs de peau plus claires et reflets plus pauvres que dans le vrai jeu.
 
 ## Échecs connus, sans rapport avec ton changement
-- `--mobile --pdoigts` sans affichage : « retour quitte l'amenagement », « retour ouvre le menu », « retour ferme le menu de l'objet ».
 - `--phistoire` et `--pportes` sans affichage : `save_png on a null value` (pas d'image à enregistrer).
 - Fuites `RID` à la fermeture.
 

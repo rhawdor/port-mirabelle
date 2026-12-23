@@ -107,7 +107,7 @@ func teintes() -> void: # pastilles de couleur selon ce qu'on tient
 		var c: String = o.get("c", couleur); var arche: bool = o.get("s", outil.get("s", "")) == "arche"; for k: String in Plan.COULEURS: pastille(Plan.COULEURS[k][0], Plan.COULEURS[k][1], c == k, peindre.bind("c", k))
 		if genre == "f" and not arche: var x := VSeparator.new(); nuances.add_child(x); var r: String = o.get("r", tissu); for k: String in Plan.RIDEAUX: pastille("Rideaux : " + Plan.RIDEAUX[k][0] if k != "" else "Sans rideau", Plan.RIDEAUX[k][1], r == k, peindre.bind("r", k), "×" if k == "" else "≈")
 func pastille(nom: String, c: Color, on: bool, f: Callable, t := "") -> void:
-	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(25, 25); b.tooltip_text = nom; b.text = t; b.pressed.connect(f); nuances.add_child(b); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var q := StyleBoxFlat.new(); q.bg_color = c; q.set_corner_radius_all(13); q.set_border_width_all(3 if on else 1); q.border_color = Style.MIRABELLE if on else Color(Style.CREME, .6); for e: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(e, q)
+	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2.ONE * (30 if Mobile.actif() else 25); b.tooltip_text = nom; b.text = t; b.pressed.connect(f); nuances.add_child(b); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var q := StyleBoxFlat.new(); q.bg_color = c; q.set_corner_radius_all(18); q.set_border_width_all(3 if on else 1); q.border_color = Style.MIRABELLE if on else Color(Style.CREME, .6); for e: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(e, q)
 func dire(t := "") -> void:
 	argent.text = "%d ƒ" % partie.P.argent; var tenu := not main.is_empty(); var ouv := not ouverture().is_empty(); vendre_.visible = tenu and main.u > 0 and main.id != "radio" or ouv; tourner_.visible = tenu and Meubles.genre(main.id) != "mur"; arriere_.disabled = passe.is_empty() and not tenu; avant_.disabled = futur.is_empty(); portee_.visible = rayon == "Papiers peints"; portee_.text = "Toute la pièce" if piece_ else "Un seul mur"; vue_.text = ["Murs : coupés", "Murs : entiers", "Murs : baissés"][salon.vue_murs]
 	if vendre_.visible: vendre_.text = "Retirer" if ouv else "Vendre (%d ƒ)" % Meubles.reprise(main)
@@ -417,7 +417,7 @@ func glisser_meuble(e: InputEvent) -> bool: # au doigt, le meuble suit le mouvem
 	if not e is InputEventMouseMotion or not e.button_mask & MOUSE_BUTTON_MASK_LEFT: return false
 	if fantome == null: visee = e.position; return false
 	if appui_ == Vector2.INF: return false
-	if not glisse_ and e.position.distance_to(appui_) > 14.: glisse_ = true
+	if not glisse_ and e.position.distance_to(appui_) > Mobile.seuil(): glisse_ = true
 	if glisse_: visee += e.relative
 	return true
 func _input(e: InputEvent) -> void:
