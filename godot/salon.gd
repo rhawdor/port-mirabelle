@@ -30,7 +30,7 @@ func _ready() -> void:
 	var feu := uni(Color(.10, .22, .07), .6); feu.cull_mode = BaseMaterial3D.CULL_DISABLED; feu.backlight_enabled = true; feu.backlight = Color(.12, .22, .04)
 	M = {sol = pbr("parquet", Color(1.18, 1.12, 1.05), .95), noyer = pbr("noyer", Color(1.15, 1.1, 1.05)), clair = pbr("noyer", Color(2.1, 2.0, 1.75)), papier = pbr("papier", Color(1.12, 1.12, 1.08)), blanc = pbr("platre", Color(1.02, 1.01, .98), .55, .4), platre = pbr("platre"), canape = tissu(Color(.10, .235, .27)), fauteuil = tissu(Color(.80, .66, .46)), coussinA = tissu(Color(.78, .42, .12)), coussinB = tissu(Color(.86, .80, .68)), coussinC = tissu(Color(.50, .13, .10)), laiton = uni(Color(.78, .57, .26), .28, 1.0), verre = verre, voile = voil, feuille = feu, noir = uni(Color(.03, .03, .035), .35), faience = uni(Color(.88, .85, .78), .16), terre = uni(Color(.52, .24, .13), .8), bleu = uni(Color(.10, .22, .36), .2), page = uni(Color(.86, .81, .69), .9), herbe = pbr("herbe")}
 	M.herbe.uv1_scale = Vector3(.5, .5, 1)
-	maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); Meubles.base = Ile.MEUBLES if partie.sur_ile() else Meubles.DEPART; plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); maison.batir(); plan.construire(); dehors(); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
+	maison = Maison.new(self); maison.matieres(); partie.salon = self; causerie.salon = self; causerie.charger_partie(); Meubles.base = Ville.MEUBLES[partie.ville.ici()] if partie.en_ville() else (Ile.MEUBLES if partie.sur_ile() else Meubles.DEPART); plan = Plan.new(self); plan.D = partie.P.maison; meubles = Meubles.new(self); lumiere(); maison.batir(); plan.construire(); dehors(); if photo != "" or "--pplans" in OS.get_cmdline_user_args() or "--pvoisins" in OS.get_cmdline_user_args(): fige = true
 	visites.salon = self; perso(); peupler(); interface(); add_child(visites); visites.demarrer(); if visites.chez("gus"): voisins.gus.poser_assis()
 	if partie.P.pos.size() == 2 and libre(Vector2(partie.P.pos[0], partie.P.pos[1])): joueur.position = Vector3(partie.P.pos[0], 0, partie.P.pos[1])
 	sons = Sons.new(); sons.salon = self; add_child(sons)
@@ -54,6 +54,7 @@ func _ready() -> void:
 	if "--pcamera" in OS.get_cmdline_user_args(): essai_camera()
 	if "--ppartie" in OS.get_cmdline_user_args(): essai_partie()
 	if "--pvoisins" in OS.get_cmdline_user_args(): essai_voisins()
+	if "--pville" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiVille"): var ev: Node = (load("res://outils/essai_ville.gd") as GDScript).new(); ev.name = "EssaiVille"; get_tree().root.add_child.call_deferred(ev)
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
@@ -92,11 +93,12 @@ func abat(o: Moule, p: Vector3, r0: float, r1: float, h: float) -> void: # tous 
 	o.tour(abats[0], p, [[r0, 0], [r1, h]], 48); for q: Array in [[r0, 0.], [r1, h]]: o.tour(M.coussinB, p + Vector3(0, q[1], 0), [[q[0] - .003, -.006], [q[0] + .004, -.006], [q[0] + .004, .006], [q[0] - .003, .006]], 48)
 func dehors() -> void:
 	var ile: bool = partie.sur_ile(); if ile: Ile.terrain(self)
+	elif partie.en_ville(): partie.ville.dehors()
 	else: var o := Moule.new(16); o.pave(M.herbe, Vector3(0, -.23, 0), Vector3(60, .2, 44), .01, 1, Basis(), 0, true); var g := o.finir(self); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var mer := uni(Color(.05, .16, .22), .12); var q := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(3000, 3000); pl.material = mer; q.mesh = pl; q.position.y = Ile.MER if ile else -4.; q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(q)
 	var loin := construire_phare(Vector3(-100, -4, -260)); phare_ = loin[0]; faisceau = loin[1] # celui de Port-Mirabelle
 	if ile or partie.P.f.has("carte"): phare_ile = construire_phare(Ile.PHARE if ile else Vector3(95, -4, -330), M.bleu)
-	if ile: return
+	if ile or partie.en_ville(): return
 	var h := Moule.new(17); var al := RandomNumberGenerator.new(); al.seed = 3
 	for k in 900: var cote := k % 2; var u := al.randf_range(-7, 7); var c := Vector3(u, al.randf_range(-.1, .75), -8.5 + al.randf_range(-.5, .5)) if cote else Vector3(-10 + al.randf_range(-.5, .5), al.randf_range(-.1, .6), u); feuille(h, M.feuillage, c, Vector3(al.randf_range(-1, 1), al.randf_range(0, 1), al.randf_range(-1, 1)), .4, .13, .3)
 	var hh := h.finir(self); hh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -174,6 +176,7 @@ var grille_n := 0; var reliees := PackedByteArray(); var coins_ := []; var encom
 func obstacles() -> Array[Rect2]:
 	var o: Array[Rect2] = []; for r in plan.barres: o.append(r.grow(.17))
 	for r: Rect2 in Maison.OBST: o.append(r.grow(.14))
+	if partie.en_ville(): for r: Rect2 in Ville.OBST[partie.ville.ici()]: o.append(r.grow(.14))
 	for r in encombre: o.append(r.grow(.13))
 	return o
 func preparer_chemins() -> void:
@@ -183,7 +186,7 @@ func preparer_chemins() -> void:
 	reliees.resize(CASES.size.x * CASES.size.y); reliees.fill(0); var d := pres(Maison.PORTAIL); var file: Array[Vector2i] = [d]; reliees[case_(d)] = 1 # ce qu'on atteint depuis le portail
 	while not file.is_empty():
 		var c: Vector2i = file.pop_back(); for v: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: var q := c + v; if CASES.has_point(q) and reliees[case_(q)] == 0 and not grilleN.is_point_solid(q): reliees[case_(q)] = 1; file.append(q)
-	coins_ = (Ile.COINS if partie.sur_ile() else Voisin.COINS).filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
+	coins_ = (Ville.COINS[partie.ville.ici()] if partie.en_ville() else (Ile.COINS if partie.sur_ile() else Voisin.COINS)).filter(func(q: Array) -> bool: return relie(q[0])); if coins_.is_empty(): coins_ = [[Maison.PORTAIL + Vector2(-1., -.2), PI], [Maison.PORTAIL + Vector2(-2., 0.), PI]]
 func case_(c: Vector2i) -> int: return (c.y - CASES.position.y) * CASES.size.x + c.x - CASES.position.x
 func relie(p: Vector2) -> bool: return voisine(p, func(c: Vector2i) -> bool: return reliees[case_(c)] == 1) != Vector2i.MAX # accessible a pied, a une demi-case pres
 func voisine(p: Vector2, bon: Callable) -> Vector2i: # la case voulue, ou celle d'a cote
@@ -344,7 +347,7 @@ func cadrer(k: float) -> void:
 		if vue_murs > 0: cache_mur = vue_murs == 2
 		if w.get("etat") == cache_mur: continue
 		w.etat = cache_mur
-		for m: MeshInstance3D in w.mailles + w.get("plus", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cache_mur else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for m: GeometryInstance3D in w.mailles + w.get("plus", []): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if cache_mur else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 var doigts := {} # doigts poses sur la scene : numero, position
 func toucher(e: InputEvent) -> void: # deux doigts : glisser pour deplacer, pincer pour zoomer, pivoter pour tourner
 	if e is InputEventScreenTouch:
@@ -384,6 +387,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.physical_keycode == KEY_2: partie.vit(3)
 		elif e.physical_keycode == KEY_3: partie.vit(12)
 		elif e.physical_keycode == KEY_C: recentrer()
+		elif e.physical_keycode == KEY_V: partie.ville.ouvrir()
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoomer(1. - .05 * sens.zoomer)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoomer(1. + .053 * sens.zoomer)

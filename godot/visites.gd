@@ -25,7 +25,8 @@ func demarrer() -> void: # au chargement : chacun reprend sa place
 	var h := partie.heure(); var debut: bool = partie.P.m == 0 and t() < 700. # le premier matin, ils sont deja au salon
 	if neuf and h >= 7. and h < 22.5: # une partie d'avant : ils finissent leur visite et rentrent chez eux
 		var k := 0; for id: String in salon.voisins: e(id).merge({ou = "ici", motif = "debut", fin = t() + (90. if debut else 12.) + k * (25. if debut else 8.)}, true); k += 1
-	for id: String in salon.voisins:
+	if partie.en_ville(): partie.ville.peupler()
+	else: for id: String in salon.voisins:
 		var w: Voisin = salon.voisins[id]; var q := e(id); if essai: q.ou = "ici"; q.fin = 1e12
 		if q.ou in ["passe", "part"]: q.ou = ""
 		if q.ou == "porte": q.ou = "vient"
@@ -41,7 +42,7 @@ func maintenant(id: String) -> void: # sur place tout de suite (controles)
 func rentrer(w: Voisin) -> void: # de retour chez soi
 	if w.assise or w.place > 0.: w.lever_si()
 	w.arreter(); w.absent = true; w.visible = false; w.parle = false; w.position = Vector3(60, 0, 60 + 3 * Voisin.QUI.keys().find(w.id)); e(w.id).ou = ""
-func partir(id: String) -> void: if e(id).ou in ["ici", "vient", "porte"]: e(id).ou = "part"; e(id).fin = t(); salon.voisins[id].arreter()
+func partir(id: String) -> void: if not partie.en_ville() and e(id).ou in ["ici", "vient", "porte"]: e(id).ou = "part"; e(id).fin = t(); salon.voisins[id].arreter()
 # ---------- quand peuvent-ils venir ? ----------
 func loin(id: String) -> bool: return id == "odette" and not partie.sur_ile() and partie.P.m >= Partie.CH2 and not partie.P.f.has("feu_ile") # partie sur son ile
 func pris(id: String) -> String:
@@ -72,6 +73,7 @@ func inviter(id: String) -> void:
 	noter(id, "invite"); partie.toast(("%s saute dans le bateau : une petite demi-heure." if partie.sur_ile() and id != "odette" else "%s arrive dans une demi-heure environ.") % nom(id), true)
 func attendre_dehors(id: String) -> void: salon.voisins[id].position = Vector3(60, 0, 60 + 3 * Voisin.QUI.keys().find(id))
 func boutons(id: String) -> Array: # ajoutes a la conversation
+	if partie.en_ville(): return partie.ville.boutons(id)
 	var il := "la" if id in ELLE else "le"
 	if e(id).ou == "ici": return [[il.capitalize() + " raccompagner", func() -> void: salon.causerie.partir(); noter(id, "raccompagne"); partir(id), false]] if not essai else []
 	if e(id).ou in ["passe", "porte", "part"]: return [[il.capitalize() + " faire entrer", func() -> void: salon.causerie.fermer(); entrer(id), indisponible()]]
@@ -87,8 +89,10 @@ func repondre(oui: bool) -> void:
 func indice() -> String: # sous la mission en cours, quand la personne attendue n'est pas la
 	if V.is_empty(): return ""
 	var id := besoin(); if id == "" or essai or e(id).ou in ["ici", "porte", "passe"]: return ""
+	var la := "" if loin(id) else partie.ville.indice(id)
+	if partie.en_ville(): return "" if not salon.voisins[id].absent else "\n%s : %s." % [nom(id), la if la != "" else "à croiser plus tard"]
 	if e(id).ou == "vient": return "\n%s est en chemin." % nom(id)
-	return "\n%s n’est pas là : invite-%s%s." % [nom(id), "la" if id in ELLE else "le", " au téléphone" if salon.maison.objets.has("telephone") else " quand tu %s verras passer" % ("la" if id in ELLE else "le")]
+	return "\n%s n’est pas là : invite-%s%s%s." % [nom(id), "la" if id in ELLE else "le", " au téléphone" if salon.maison.objets.has("telephone") else " quand tu %s verras passer" % ("la" if id in ELLE else "le"), "" if la == "" or partie.sur_ile() else ", ou sors : " + la]
 # ---------- les lieux ----------
 func dedans() -> Array: # places debout a l'interieur
 	var l: Array = salon.coins_.filter(func(q: Array) -> bool: return salon.plan.ou(salon.plan.T, q[0], "sol") > 0); return l if not l.is_empty() else salon.coins_
@@ -103,6 +107,7 @@ func seuil() -> Array: # [ou attendre, vers ou regarder] : devant la porte d'ent
 	sorties = {ici = bon}; return bon
 # ---------- le temps ----------
 func suivre() -> void: # a chaque image : qui part, qui vient
+	if partie.en_ville(): carte.visible = false; partie.ville.suivre(); return
 	if essai or partie.recit_ouvert: carte.visible = false; return
 	var h := partie.heure(); var T := t(); var nuit := h >= 22.5 or h < 7.; var la := parmi(["ici"])
 	for id: String in la:
@@ -141,6 +146,7 @@ func sonner(id: String) -> void:
 	if q.motif == "cafe" and not indisponible(): partie.toast("Odette passe prendre le café."); entrer(id); return # elle a la cle
 	q.ou = "porte"; q.fin = t() + ATTENTE; salon.bruit("sonnette", Vector3.INF, -8.); if partie.vitesse > 1 and not indisponible(): partie.vit(1)
 func conduire(w: Voisin, dt: float) -> bool: # vrai si le voisin est en route : il ne flane pas
+	if partie.en_ville(): return partie.ville.conduire(w, dt)
 	var q := e(w.id); if q.ou == "ici":
 		if w.dehors(): # on vient de l'inviter depuis le chemin
 			if w.occupe: return false

@@ -168,7 +168,7 @@ func faces(r: int) -> Array: # toutes les faces de mur d'une piece
 func sol_de(r: int) -> String:
 	for s: Array in D.sols: if ou(T, Vector2(s[0], s[1])) == r: return s[2]
 	return "parquet"
-func sol_sous(p: Vector2) -> String: var r := ou(T, p, "sol"); return "herbe" if r <= 0 else SOLS[sol_de(r)][2]
+func sol_sous(p: Vector2) -> String: var r := ou(T, p, "sol"); return ("carreau" if salon.partie.en_ville() else "herbe") if r <= 0 else SOLS[sol_de(r)][2]
 func appliquer(murs: Array) -> void: # nouveaux murs : les pieces coupees ou reunies gardent leur sol
 	var vieux := T; var avant := {}; for r in range(1, vieux.n): avant[r] = sol_de(r)
 	var t := analyser(murs); var s := []

@@ -11,8 +11,8 @@ const EXIGENCES := [[1, 0, 0], [2, 1, 35], [4, 2, 50]] # pour monter : niveau, n
 const PANNES := {douche = .07, wc = .05, lavabo = .02, gaziniere = .04}
 const LIBRE := {faim = ["frigo", "Grignoter des restes"], vessie = ["wc", "Utiliser les toilettes"], energie = ["canape", "Se détendre"], confort = ["canape", "Se détendre"], hygiene = ["lavabo", "Se rafraîchir"], fun = ["biblio", "Lire un roman de gare"]}
 const JOURS := ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-const AIDE_MOBILE := "Toucher : agir, parler, marcher\nGarder le doigt posé : voir le nom\nGlisser : déplacer la vue\nDeux doigts : pincer pour zoomer, pivoter pour tourner\nMe suivre : ramener la vue sur ton personnage\nAménager : meubles, murs, portes, papiers peints, sols\nLe chemin du port, au portail : travail, balades"
-const AIDE := "Clic : agir, parler, marcher\nZQSD, flèches ou glisser : déplacer la vue\nA et E, ou clic droit glissé : tourner\nMolette, pincer, ou R et F : zoomer\nC : suivre ton personnage\nEspace : pause     1, 2, 3 : vitesse     Échap : menu\nAménager : meubles, murs, portes, papiers peints, sols\nLe chemin du port, au portail : travail, balades"
+const AIDE_MOBILE := "Toucher : agir, parler, marcher\nGarder le doigt posé : voir le nom\nGlisser : déplacer la vue\nDeux doigts : pincer pour zoomer, pivoter pour tourner\nMe suivre : ramener la vue sur ton personnage\nAménager : meubles, murs, portes, papiers peints, sols\nSortir : la carte de la ville, ses lieux, ses habitants\nLe chemin du port, au portail : travail, balades"
+const AIDE := "Clic : agir, parler, marcher\nZQSD, flèches ou glisser : déplacer la vue\nA et E, ou clic droit glissé : tourner\nMolette, pincer, ou R et F : zoomer\nC : suivre ton personnage\nEspace : pause     1, 2, 3 : vitesse     Échap : menu\nAménager : meubles, murs, portes, papiers peints, sols\nSortir, ou V : la carte de la ville, ses lieux, ses habitants\nLe chemin du port, au portail : travail, balades"
 const PUBS := ["Une publicité : « Vautour Plaza, votre futur vous surplombe. »", "Une facture d’eau de 1987. Odette l’avait encadrée.", "Un catalogue de nains de jardin, page 12 cornée.", "Rien. Même les factures ont pitié."]
 const LETTRE := [["", "« Si tu lis ceci, c’est que je suis partie un peu vite. Ne t’inquiète pas. Enfin, pas tout de suite. »"], ["", "« Mange quelque chose, prends une douche, fais la connaissance de Gus. Et surtout : ne vends JAMAIS la maison à Vautour. Odette »"], ["Toi", "Vautour ? Ça ne sent pas bon. À moins que ce soit moi. Quinze heures de bus, quand même."]]
 const INTRO := [["", "Port-Mirabelle, terminus du bus. Trois rues, un phare éteint, et des mirabelles partout."], ["", "Ta grand-tante Odette t’a confié sa maison. Puis elle a disparu, il y a trois semaines, sans prévenir personne."], ["Toi", "Bon. Une maison gratuite, une tante évaporée, et des voisins déjà installés au salon. Commençons par la boîte aux lettres."]]
@@ -27,7 +27,7 @@ const DEBUT := [
 	{id = "taxe", titre = "La taxe Vautour", buts = ["Payer Régis, ou négocier (charisme niveau 2)"], fin = [["", "Vautour s’éloigne en sifflotant. Au village, on commence à parler de toi."], ["", "Lila t’observe du coin de l’œil. Elle ne se confie qu’aux gens qui ont fait leurs preuves ici."]]},
 	{id = "promo", titre = "Faire ses preuves", buts = ["Obtenir une promotion : bon moral au travail et compétence du métier"], prime = 60, fin = [["Lila", "Une promotion ? Alors c’est officiel, tu restes. Tant mieux : la nuit, je capte quelque chose de bizarre."], ["Lila", "Je te raconterai ça chez toi. Mais pas dans ce décor, on dirait une salle d’attente. Arrange un peu la maison !"]]}]
 var salon: Node3D; var P := neuve(); var file: Array[Dictionary] = []; var act := {}; var vitesse := 1; var oisif := 0.; var simule := false; var actif := true; var journal := []; var etapes := Etapes.new(self) # etapes : aller, prendre, s'asseoir, laisser
-static func neuve() -> Dictionary: return {t = 600., m = 0, f = {}, b = {faim = 34., energie = 58., vessie = 38., hygiene = 22., confort = 30., fun = 45., social = 34., decor = 50.}, comp = {cuisine = 0., mecanique = 0., charisme = 0.}, argent = 60, job = {}, facture = {}, jour = 0, casse = {}, flaques = {}, vaisselle = 0, traces = [], main = {}, plat = 0., jeune = 0., pos = [], meubles = Meubles.depart(), maison = Plan.neuf(), deco = 1, mieux = {}, uid = 0, feu = {}, vis = {}, lieu = "port", ailleurs = {}} # ailleurs : l'autre maison, telle qu'on l'a laissee
+static func neuve() -> Dictionary: return {t = 600., m = 0, f = {}, b = {faim = 34., energie = 58., vessie = 38., hygiene = 22., confort = 30., fun = 45., social = 34., decor = 50.}, comp = {cuisine = 0., mecanique = 0., charisme = 0.}, argent = 60, job = {}, facture = {}, jour = 0, casse = {}, flaques = {}, vaisselle = 0, traces = [], main = {}, plat = 0., jeune = 0., pos = [], meubles = Meubles.depart(), maison = Plan.neuf(), deco = 1, mieux = {}, uid = 0, feu = {}, vis = {}, lieu = "port", ailleurs = {}, sortie = {}} # ailleurs : l'autre maison, telle qu'on l'a laissee ; sortie : voir ville.gd
 func lire(o: Variant) -> void: # une sauvegarde incomplete garde les valeurs de depart
 	if o is Dictionary: for k: String in P: if o.has(k):
 		if P[k] is Dictionary and o[k] is Dictionary: P[k].merge(o[k], true)
@@ -37,6 +37,7 @@ func lire(o: Variant) -> void: # une sauvegarde incomplete garde les valeurs de 
 	Etapes.convertir(P, o is Dictionary and not o.has("traces"))
 func rel() -> Dictionary: return salon.causerie.S.rel
 func sur_ile() -> bool: return P.lieu == "ile"
+func en_ville() -> bool: return not P.sortie.is_empty() # hors de chez soi : voir ville.gd
 static func changer_lieu(Q: Dictionary, ou: String) -> void: # echange les deux maisons
 	if Q.lieu == ou: return
 	var neuf: bool = Q.ailleurs.is_empty(); var la: Dictionary = Ile.depart() if neuf else Q.ailleurs; var ici := {}
@@ -49,8 +50,10 @@ var voyage := false
 func voyager(ou: String) -> void: # le monde est rebati a l'arrivee, depuis la sauvegarde
 	if simule: changer_lieu(P, ou); return
 	if voyage: return
-	var Q := P.duplicate(true); changer_lieu(Q, ou); salon.causerie.S.p = Q; salon.causerie.sauver_partie(); voyage = true
-	recit_ouvert = true; voile.visible = true; voile.color.a = 1.; rn.visible = true; rn.text = "En mer"; rt.text = "Cap sur l’île de la Quetsche…" if ou == "ile" else "Cap sur Port-Mirabelle…"; for b: Button in voile.find_children("*", "Button", true, false): b.visible = false
+	var Q := P.duplicate(true); changer_lieu(Q, ou); demenager(Q, "En mer", "Cap sur l’île de la Quetsche…" if ou == "ile" else "Cap sur Port-Mirabelle…")
+func demenager(Q: Dictionary, nom: String, texte: String) -> void: # sauve la partie Q, puis rebatit le monde d'apres elle
+	salon.causerie.S.p = Q; salon.causerie.sauver_partie(); voyage = true
+	recit_ouvert = true; voile.visible = true; voile.color.a = 1.; rn.visible = true; rn.text = nom; rt.text = texte; for b: Button in voile.find_children("*", "Button", true, false): b.visible = false
 	for k in 3: await get_tree().process_frame
 	systeme.partir("res://salon.tscn")
 func sauver() -> void: if not simule and not voyage: P.pos = [salon.joueur.position.x, salon.joueur.position.z] if not occupe() else P.pos; salon.causerie.S.p = P; salon.causerie.sauver_partie()
@@ -81,6 +84,7 @@ func role(id: String) -> String: # a quoi sert un objet, quel que soit son exemp
 	if id.begins_with("m_"): for m: Dictionary in P.meubles: if int(m.u) == int(id.substr(2)): return Meubles.role(m.id)
 	return "" if id.begins_with("m_") else id
 func actions(id: String) -> Array:
+	if en_ville() and id != "portail": return ville.actions(id)
 	var l := []; var quoi := role(id)
 	if P.casse.has(id):
 		l.append(A("Réparer", 50, {fun = -6, hygiene = -10}, {comp = ["mecanique", 1.], fin = reparer.bind(id)})); l.append(A("Faire venir Gus", 8, {}, {cout = 55, pose = "debout", fin = func() -> void: P.casse.erase(id); toast("Gus grogne, frappe un coup sec, et ça remarche.")})); return l
@@ -91,7 +95,7 @@ func actions(id: String) -> Array:
 		for m: Dictionary in P.meubles: if int(m.u) == int(id.substr(2)): return meuble(m.id)
 		return []
 	match quoi:
-		"chemin": l = chemin_du_port()
+		"chemin": l = chemin_du_port() if sur_ile() or simule else [ville.sortir()] + chemin_du_port() + ville.trajets()
 		"quetschier":
 			var si: String = "" if P.f.get("quetsches", 0) <= P.t else "les fruits repoussent"
 			l = [A("Cueillir et vendre les quetsches", 75, {energie = -9, hygiene = -14, fun = -6}, {pose = "cueillir", si = si, fin = func() -> void: P.f.quetsches = P.t + 2400; gagner(45, "Un cageot de quetsches vendu")}), A("Manger des quetsches", 12, {faim = 22}, {pose = "cueillir", si = si, fin = func() -> void: P.f.quetsches = P.t + 600; P.f.mange = 1})]
@@ -281,7 +285,8 @@ func faits() -> Array:
 		"reves": return [not P.job.is_empty() and int(P.job.rang) >= 3, rel().values().filter(func(v: int) -> bool: return v >= 70).size() >= 3, P.argent >= 2000, P.b.decor >= 95., COMP.keys().any(func(c: String) -> bool: return niv(c) >= 5)]
 	return []
 func cible() -> String: # vers qui, ou vers quoi, pointe le repere
-	var c := but_(); return "telephone" if not simule and salon.voisins.has(c) and salon.voisins[c].absent and salon.maison.objets.has("telephone") else c
+	var c := but_(); if en_ville(): return c if salon.voisins.has(c) and not salon.voisins[c].absent else ("chemin" if c != "" else "")
+	return "telephone" if not simule and salon.voisins.has(c) and salon.voisins[c].absent and salon.maison.objets.has("telephone") else c
 func but_() -> String:
 	if Chapitre2.lieu(mission()) == "ile" and not sur_ile() or Chapitre2.lieu(mission()) == "port" and sur_ile(): return "chemin" # la suite est de l'autre cote de l'eau
 	match mission():
@@ -307,7 +312,7 @@ func avancer_histoire() -> void:
 	if m.has("prime"): gagner(m.prime, "Récompense")
 	var neufs := Meubles.nouveautes(P.m); if not neufs.is_empty(): toast("Nouveau dans Aménager, rayon « Trésors de l’île » : %s." % ", ".join(neufs.map(func(k: String) -> String: return Meubles.C[k][0])), true)
 	if m.has("fin"): recit(m.fin)
-	if m.id == "antenne": recit(Histoire.EPILOGUE[P.f.fin]); if not simule: salon.inviter("odette")
+	if m.id == "antenne": recit(Histoire.EPILOGUE[P.f.fin], ville.partir.bind("") if en_ville() else Callable()); if not simule and not en_ville(): salon.inviter("odette") # en ville, on rentre et elle est la
 	if m.id == "reves" and not simule and salon.voisins.has("odette"): salon.visites.partir("odette")
 	sauver()
 # ---------- le temps passe ----------
@@ -321,7 +326,7 @@ func vivre(gm: float) -> void:
 		if k == "confort" and (dort or pose == "assis"): p = 0.
 		ajouter(k, -p * gm)
 	if int(P.f.get("station", 0)) > 0 and not dort and pose != "absent": ajouter("fun", .035 * gm) # la radio egaie la maison
-	P.b.decor += (ordre() - P.b.decor) * minf(1., gm / 40.)
+	if not en_ville(): P.b.decor += (ordre() - P.b.decor) * minf(1., gm / 40.)
 	if P.b.vessie <= 0.: ajouter("vessie", 100); P.b.hygiene = 0.; ajouter("social", -15); toast("Trop tard… On n’en parlera plus jamais.")
 	if P.b.energie <= 0. and not dort and not travaille(): finir(false); file.clear(); toast("Panne sèche. Tu t’endors là où tu es."); P.t += 240.; ajouter("energie", 36); ajouter("hygiene", -20); ajouter("confort", -60); maj_file()
 	if P.b.faim <= 0.:
@@ -369,7 +374,7 @@ func finir(ok: bool) -> void:
 	if ok:
 		var gains := []; for k: String in o.a.b: if P.b[k] - o.b0[k] >= 3.: gains.append("%s +%d" % [BESOINS[k][0], P.b[k] - o.b0[k]])
 		if gains.size() > 0 and not simule: toast(", ".join(gains), true)
-		if PANNES.has(role(o.o)) and o.nom != "Faire venir Gus" and not P.casse.has(o.o) and o.t > 5. and o.nom != "Réparer" and randf() < PANNES[role(o.o)] * (.5 if P.mieux.has("plomberie") else 1.) and feu.is_empty(): P.casse[o.o] = 1; son("souci"); toast("En panne : %s." % nom_objet(o.o)); if role(o.o) != "gaziniere": P.flaques[o.o] = 1; decors()
+		if not en_ville() and PANNES.has(role(o.o)) and o.nom != "Faire venir Gus" and not P.casse.has(o.o) and o.t > 5. and o.nom != "Réparer" and randf() < PANNES[role(o.o)] * (.5 if P.mieux.has("plomberie") else 1.) and feu.is_empty(): P.casse[o.o] = 1; son("souci"); toast("En panne : %s." % nom_objet(o.o)); if role(o.o) != "gaziniere": P.flaques[o.o] = 1; decors()
 		if o.a.has("fin"): o.a.fin.call()
 		avancer_histoire(); sauver()
 	maj_file()
@@ -377,7 +382,7 @@ func nom_objet(id: String) -> String: return id if simule or not salon.maison.ob
 func autonome(gm: float) -> void:
 	oisif += gm; if oisif < 20.: return
 	oisif = 0.; var pire := ""; for k: String in LIBRE: if P.b[k] < 30. and (simule or salon.maison.objets.has(LIBRE[k][0]) and not salon.maison.objets[LIBRE[k][0]].isole) and (pire == "" or P.b[k] < P.b[pire]): pire = k
-	if pire != "" and not P.casse.has(LIBRE[pire][0]): enfiler(LIBRE[pire][0], LIBRE[pire][1])
+	if pire != "" and not P.casse.has(LIBRE[pire][0]) and not (en_ville() and trouver_action(LIBRE[pire][0], LIBRE[pire][1]).is_empty()): enfiler(LIBRE[pire][0], LIBRE[pire][1])
 var garde := 0.
 func _notification(q: int) -> void: if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and actif and not simule and is_inside_tree(): sauver()
 func _process(dt: float) -> void:
@@ -397,7 +402,7 @@ func _process(dt: float) -> void:
 			elif salon.chemin.is_empty() and salon.but == "": autonome(gm)
 	afficher()
 # ---------- affichage ----------
-var amenager := Amenager.new(); var systeme := Systeme.new(); var recit_ouvert := false; var barres := {}; var horloge := Label.new(); var bourse := Label.new(); var etat := Label.new(); var titre := Label.new(); var buts := Label.new(); var liste := HBoxContainer.new(); var avis := VBoxContainer.new(); var menu := PanelContainer.new(); var menul := VBoxContainer.new(); var voile := ColorRect.new(); var rt := Label.new(); var rn := Label.new(); var rac := Control.new(); var vites := {}; var repere := MeshInstance3D.new(); var cadre: PanelContainer; var jauges: PanelContainer; var ombres := {}; var aide := Label.new()
+var amenager := Amenager.new(); var ville := Ville.new(self); var systeme := Systeme.new(); var recit_ouvert := false; var barres := {}; var horloge := Label.new(); var bourse := Label.new(); var etat := Label.new(); var titre := Label.new(); var buts := Label.new(); var liste := HBoxContainer.new(); var avis := VBoxContainer.new(); var menu := PanelContainer.new(); var menul := VBoxContainer.new(); var voile := ColorRect.new(); var rt := Label.new(); var rn := Label.new(); var rac := Control.new(); var vites := {}; var repere := MeshInstance3D.new(); var cadre: PanelContainer; var jauges: PanelContainer; var ombres := {}; var aide := Label.new()
 var plie := false; var moral := Label.new(); var metier := Label.new(); var niveaux := {}; var portrait: Style.Portrait; var but_box := VBoxContainer.new(); var notice: PanelContainer; var plier_: Button; var points := {}; var jour_ := Label.new(); var perf := ProgressBar.new()
 func boite(c := Style.CREME, m := 12) -> StyleBoxFlat: return Style.cadre(c, Style.LAITON, m)
 func panneau(v: Control, anc: Vector2, dec: Vector2, ou: Control = rac) -> PanelContainer:
@@ -418,16 +423,18 @@ func _ready() -> void:
 	# la console, en bas
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16)
 	var vp := VBoxContainer.new(); vp.add_theme_constant_override("separation", 2); portrait = Style.Portrait.new(84); vp.add_child(portrait); moral.theme_type_variation = "Gras"; moral.add_theme_font_size_override("font_size", 14); moral.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; vp.add_child(moral); h.add_child(vp); h.add_child(trait_())
-	var gr := GridContainer.new(); gr.columns = 4; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 12); gr.size_flags_vertical = Control.SIZE_SHRINK_CENTER; for k: String in BESOINS: gr.add_child(besoin(k))
+	var gr := GridContainer.new(); gr.columns = 4; gr.add_theme_constant_override("h_separation", 12); gr.add_theme_constant_override("v_separation", 12); gr.size_flags_vertical = Control.SIZE_SHRINK_CENTER; for k: String in BESOINS: gr.add_child(besoin(k))
 	h.add_child(gr); h.add_child(trait_())
 	var vm := VBoxContainer.new(); vm.custom_minimum_size.x = 196; vm.add_theme_constant_override("separation", 5); vm.alignment = BoxContainer.ALIGNMENT_CENTER; metier.theme_type_variation = "Gras"; metier.add_theme_font_size_override("font_size", 15); metier.clip_text = true; metier.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; vm.add_child(metier); etat.theme_type_variation = "Pale"; vm.add_child(etat); perf.show_percentage = false; perf.custom_minimum_size.y = 6; perf.mouse_filter = Control.MOUSE_FILTER_PASS; vm.add_child(perf)
 	var hn := HBoxContainer.new(); hn.add_theme_constant_override("separation", 5); vm.add_child(hn); for q: Array in [["cuisine", "faim"], ["mecanique", "cle"], ["charisme", "social"]]: var hq := HBoxContainer.new(); hq.add_theme_constant_override("separation", 4); hq.custom_minimum_size.x = 56; hq.mouse_filter = Control.MOUSE_FILTER_PASS; hq.add_child(Style.dessin(q[1], Style.LAITON_CLAIR, 20)); var ln := Style.etiquette("0", "Gras", 15); hq.add_child(ln); niveaux[q[0]] = [ln, hq]; hn.add_child(hq)
 	if not Mobile.actif(): h.add_child(vm); h.add_child(trait_())
 	else: but_box.add_child(vm); vm.theme = Style.theme() # sous la mission : la console doit tenir en largeur
-	var vd := VBoxContainer.new(); vd.add_theme_constant_override("separation", 8); vd.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(vd); var hh := HBoxContainer.new(); hh.add_theme_constant_override("separation", 6); vd.add_child(hh); var vj := VBoxContainer.new(); vj.add_theme_constant_override("separation", 0); jour_.add_theme_font_size_override("font_size", 13); hh.add_child(vj); jour_.theme_type_variation = "Pale"; vj.add_child(jour_); horloge.theme_type_variation = "Titre"; horloge.add_theme_font_size_override("font_size", 24); vj.add_child(horloge); vj.custom_minimum_size.x = 86
+	var vd := VBoxContainer.new(); vd.add_theme_constant_override("separation", 8); vd.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(vd); var hh := HBoxContainer.new(); hh.add_theme_constant_override("separation", 4); vd.add_child(hh); var vj := VBoxContainer.new(); vj.add_theme_constant_override("separation", 0); jour_.add_theme_font_size_override("font_size", 13); hh.add_child(vj); jour_.theme_type_variation = "Pale"; vj.add_child(jour_); horloge.theme_type_variation = "Titre"; horloge.add_theme_font_size_override("font_size", 24); vj.add_child(horloge); vj.custom_minimum_size.x = 86
 	var pa := PanelContainer.new(); pa.add_theme_stylebox_override("panel", Style.creux(Style.VERT_FOND, 7)); pa.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pa.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bourse.theme_type_variation = "Titre"; bourse.add_theme_font_size_override("font_size", 19); bourse.add_theme_color_override("font_color", Style.MIRABELLE); bourse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; pa.add_child(bourse); hh.add_child(pa)
+	if not sur_ile(): var so := outil_("Sortir", "marche", ville.ouvrir, "La carte de la ville : place, bistrot, voisins (V)"); so.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hh.add_child(so) # sur cette rangee : la bourse cede la place, la console ne s'elargit pas
 	for q: Array in [["pause", 0, "Pause (Espace)"], ["v1", 1, "Vitesse normale (1)"], ["v3", 3, "Trois fois plus vite (2)"], ["v12", 12, "Très vite (3)"]]: var b := outil_("", q[0], vit.bind(q[1]), q[2]); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; vites[q[1]] = b; hh.add_child(b)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 6); vd.add_child(hb); hb.add_child(outil_("Aménager", "maison", func() -> void: amenager.ouvrir(), "Meubles, murs, portes, papiers peints, sols")); hb.add_child(outil_("Me suivre", "suivre", func() -> void: salon.recentrer(), "Ramener la vue sur ton personnage (C)")); hb.add_child(outil_("Aide", "aide", func() -> void: notice.visible = not notice.visible, "Les commandes")); hb.add_child(outil_("Menu", "menu", ouvrir_systeme, "Sauvegarder, charger, réglages (Échap)"))
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 6); vd.add_child(hb); hb.add_child(outil_("Rentrer", "maison", ville.rentrer, "Retourner chez toi") if en_ville() else outil_("Aménager", "maison", func() -> void: amenager.ouvrir(), "Meubles, murs, portes, papiers peints, sols"));
+	hb.add_child(outil_("Me suivre", "suivre", func() -> void: salon.recentrer(), "Ramener la vue sur ton personnage (C)")); hb.add_child(outil_("Aide", "aide", func() -> void: notice.visible = not notice.visible, "Les commandes")); hb.add_child(outil_("Menu", "menu", ouvrir_systeme, "Sauvegarder, charger, réglages (Échap)"))
 	jauges = panneau(h, Vector2(.5, 1), Vector2(0, -14)); jauges.theme = Style.theme(true); jauges.add_theme_stylebox_override("panel", Style.console(12))
 	aide.text = AIDE_MOBILE if Mobile.actif() else AIDE; aide.add_theme_font_size_override("font_size", 15); aide.add_theme_constant_override("line_spacing", 5); var va := VBoxContainer.new(); va.add_child(Style.etiquette("Les commandes", "Titre")); va.add_child(aide); notice = panneau(va, Vector2(1, 1), Vector2(-16 - Mobile.bord(), -162)); notice.visible = false
 	rac.add_child(liste); liste.anchor_left = .5; liste.anchor_right = .5; liste.anchor_top = 1; liste.anchor_bottom = 1; liste.offset_top = -154; liste.offset_bottom = -154; liste.grow_vertical = Control.GROW_DIRECTION_BEGIN; liste.grow_horizontal = Control.GROW_DIRECTION_BOTH; liste.add_theme_constant_override("separation", 6); liste.mouse_filter = Control.MOUSE_FILTER_IGNORE; liste.theme = Style.theme(true)
@@ -437,11 +444,12 @@ func _ready() -> void:
 	if "--pui" in OS.get_cmdline_user_args(): add_child((load("res://outils/essai_ui.gd") as GDScript).new())
 	if "--pdoigts" in OS.get_cmdline_user_args(): add_child((load("res://outils/essai_tactile.gd") as GDScript).new())
 	var s := CylinderMesh.new(); s.top_radius = .10; s.bottom_radius = 0.; s.height = .22; s.radial_segments = 6; repere.mesh = s; var mt := StandardMaterial3D.new(); mt.albedo_color = Color(1., .75, .15); mt.emission_enabled = true; mt.emission = Color(1., .6, .1); mt.emission_energy_multiplier = .8; repere.material_override = mt; repere.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; repere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; salon.add_child(repere)
-	systeme.salon = salon; systeme.partie = self; add_child(systeme); amenager.salon = salon; amenager.partie = self; add_child(amenager); amenager.installer(); feu_visible.call_deferred(); decors(); vit(1); afficher(); if not P.f.has("intro") and not salon.fige and not "--parcours" in OS.get_cmdline_user_args(): P.f.intro = 1; recit(INTRO)
+	systeme.salon = salon; systeme.partie = self; add_child(systeme); amenager.salon = salon; amenager.partie = self; add_child(amenager); amenager.installer(); add_child(ville); if en_ville(): ville.installer(); ville.accueillir.call_deferred()
+	feu_visible.call_deferred(); decors(); vit(1); afficher(); if not P.f.has("intro") and not salon.fige and not "--parcours" in OS.get_cmdline_user_args(): P.f.intro = 1; recit(INTRO)
 func vit(v: int) -> void:
 	vitesse = v; if simule: return
 	Engine.time_scale = mini(v, 4); for k: int in vites: vites[k].theme_type_variation = "Actif" if k == v else ""
-func bloque() -> bool: return recit_ouvert or systeme.visible
+func bloque() -> bool: return recit_ouvert or systeme.visible or ville.visible
 func ouvrir_systeme() -> void: menu.visible = false; systeme.ouvrir()
 func toast(t: String, fete := false) -> void:
 	if simule: journal.append([t, P.t]); return
@@ -482,12 +490,16 @@ func tout_annuler() -> bool: # faux si le personnage est au travail
 	if travaille(): toast("Tu es au travail jusqu’à %d h." % METIERS[P.job.id].h[1]); return false
 	file.clear(); if not act.is_empty(): annuler(act)
 	oisif = 0.; maj_file(); return true
+func choisir(id: String, a: Dictionary) -> void: # direct : fait tout de suite, sans y aller
+	menu.visible = false; if a.has("direct"): a.direct.call()
+	else: enfiler(id, a.nom)
 func ouvrir_menu(id: String, s: Vector2) -> void:
 	for c in menul.get_children(): menul.remove_child(c); c.queue_free()
 	menul.add_child(Style.etiquette(salon.maison.objets[id].nom + (" · en panne" if P.casse.has(id) else ""), "Titre", 19))
 	for a: Dictionary in actions(id):
+		if a.has("cache"): continue
 		var pauvre: bool = a.cout > P.argent; var raison: String = a.si if a.si != "" else ("il te manque %d ƒ" % (a.cout - P.argent) if pauvre else "")
-		var b := outil_(a.nom + ("" if raison == "" else "\n" + raison.left(1).to_upper() + raison.substr(1)), Style.symbole(a.nom), func() -> void: menu.visible = false; enfiler(id, a.nom)); b.disabled = raison != ""; b.add_theme_font_size_override("font_size", 16); b.tooltip_text = raison; menul.add_child(b)
+		var b := outil_(a.nom + ("" if raison == "" else "\n" + raison.left(1).to_upper() + raison.substr(1)), Style.symbole(a.nom), choisir.bind(id, a)); b.disabled = raison != ""; b.add_theme_font_size_override("font_size", 16); b.tooltip_text = raison; menul.add_child(b)
 		var d := HBoxContainer.new(); d.add_theme_constant_override("separation", 4); d.mouse_filter = Control.MOUSE_FILTER_IGNORE; if raison != "": d.modulate.a = .6
 		if a.cout > 0 and "ƒ" not in a.nom: d.add_child(Style.etiquette("%d ƒ " % a.cout, "Gras", 15))
 		for k: String in a.b: if a.b[k] >= 5: d.add_child(Style.dessin(k, Style.FEUILLE, 18)); d.add_child(Style.etiquette("+%d" % mini(100, int(a.b[k])), "Pale"))
@@ -509,7 +521,7 @@ func afficher() -> void:
 	metier.text = "Sans emploi" if P.job.is_empty() else METIERS[P.job.id].rangs[int(P.job.rang)]; metier.tooltip_text = "" if P.job.is_empty() else METIERS[P.job.id].nom; perf.visible = not P.job.is_empty(); if perf.visible: perf.value = P.job.perf; perf.tooltip_text = "Performance au travail : %d sur 100" % P.job.perf
 	etat.text = "Cherche une offre au téléphone" if P.job.is_empty() else "%s, %d à %d h" % [METIERS[P.job.id].nom, METIERS[P.job.id].h[0], METIERS[P.job.id].h[1]]
 	for k: String in niveaux: niveaux[k][0].text = str(niv(k)); (niveaux[k][1] as Control).tooltip_text = "%s : niveau %d sur 5" % [COMP[k], niv(k)]
-	var c := cible(); if c != "" and not salon.voisins.has(c) and not salon.maison.objets.has(c): buts.text += "\nIl te manque : %s (Aménager)" % {telephone = "un téléphone", frigo = "un frigo", douche = "une douche", biblio = "une bibliothèque"}.get(c, c); c = ""
+	var c := cible(); if c != "" and not en_ville() and not salon.voisins.has(c) and not salon.maison.objets.has(c): buts.text += "\nIl te manque : %s (Aménager)" % {telephone = "un téléphone", frigo = "un frigo", douche = "une douche", biblio = "une bibliothèque"}.get(c, c); c = ""
 	repere.visible = c != "" and not ch and not recit_ouvert and not salon.fige; if not repere.visible: return
 	var q: Vector3
 	if salon.voisins.has(c): var w: Voisin = salon.voisins[c]; q = w.tete() + Vector3(0, .1, 0); repere.visible = w.visible and not w.dehors()

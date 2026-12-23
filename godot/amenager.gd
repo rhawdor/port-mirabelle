@@ -21,7 +21,7 @@ func _ready() -> void:
 	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded, shadows_disabled, cull_disabled; varying vec3 q; void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; } void fragment() { vec2 a = (q.xz - vec2(-3.68, -2.88)) / 1.; vec2 b = a * 5.; vec2 f = abs(fract(a - .5) - .5) / fwidth(a); vec2 g = abs(fract(b - .5) - .5) / fwidth(b); ALBEDO = vec3(.75, .9, 1.); ALPHA = max((1. - min(min(f.x, f.y), 1.)) * .5, (1. - min(min(g.x, g.y), 1.)) * .13); }"; var sm := ShaderMaterial.new(); sm.shader = sh; grille.material_override = sm; salon.add_child.call_deferred(grille)
 # ---------- ouvrir, fermer, annuler ----------
 func ouvrir() -> void:
-	if partie.bloque() or visible: return
+	if partie.bloque() or visible or partie.en_ville(): return
 	if not partie.feu.is_empty(): partie.toast("Éteins d’abord le feu !"); return
 	if not partie.tout_annuler(): return
 	salon.causerie.fermer(); partie.menu.visible = false; partie.vit(0); visible = true; passe.clear(); futur.clear(); travaux = false; aller_rayon(rayon)

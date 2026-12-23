@@ -40,5 +40,6 @@ func jardin() -> void:
 	o.finir(s); objet("mirabellier", "Mirabellier", base + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 1.2), Vector2(-.95, 4.95), -PI / 2 - .4)
 func batir() -> void:
 	var ile: bool = s.partie.sur_ile(); if ile: Ile.jardin(self)
+	elif s.partie.en_ville(): s.partie.ville.batir()
 	else: jardin()
-	objet("chemin", "Chemin du ponton" if ile else "Chemin du port", Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)
+	objet("chemin", "Chemin du ponton" if ile else (Ville.LIEUX[s.partie.ville.ici()].rue if s.partie.en_ville() else "Chemin du port"), Vector3(7.9, .55, 6.75), Vector3(1.5, 1.1, .5), PORTAIL, 0.); objet("portail", "Portail", Vector3(0, -50, 0), Vector3.ONE * .01, PORTAIL, 0.)
