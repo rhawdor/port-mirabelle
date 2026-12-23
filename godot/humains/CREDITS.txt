@@ -1,0 +1,3 @@
+Corps, vetements, cheveux et peaux : MakeHuman, CC0 (makehumancommunity.org)
+Mouvements : Microsoft Rocketbox, licence MIT (LICENCE_ROCKETBOX.md)
+Moteur : Godot Engine, licence MIT

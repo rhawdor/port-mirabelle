@@ -1,0 +1,11 @@
+# etat de l'editeur, refabrique par Godot
+.godot/
+# moteurs, a telecharger (voir README)
+moteur/
+moteur-windows/
+# fabrications
+*.app/
+*.exe
+*.zip
+.DS_Store
+__pycache__/
