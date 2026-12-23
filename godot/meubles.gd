@@ -1,7 +1,7 @@
 class_name Meubles extends RefCounted
 # Catalogue unique : meubles d'Odette et nouveautes. Chaque modele est bati a l'origine, dos vers -Z, devant vers +Z
 # nom, prix, emprise au sol, charme, acces (distance devant, ou points au choix), rayon, genre, role, hauteur (plateau d'un meuble, ou objet mural)
-const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin", "Trésors de l’île"]
+const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin", "Trésors de l’île", "Souvenirs du bal"]
 const C := {
 	canape = ["Vieux canapé", 180, Vector2(2.2, .95), 6, .65, "Salon", "", "canape"], bergere = ["Fauteuil d’Odette", 95, Vector2(1., 1.), 5, .66, "Salon", "", "fauteuil"], fauteuil = ["Fauteuil club", 130, Vector2(.84, .84), 12, .78, "Salon", "", ""],
 	table_b = ["Table basse", 70, Vector2(1.36, .84), 5, 0., "Salon", "", "", .4225], buffet = ["Buffet", 110, Vector2(1.32, .5), 6, 0., "Salon", "", "", .72], biblio = ["Bibliothèque", 160, Vector2(1.8, .4), 9, .65, "Salon", "", "biblio"], telephone = ["Téléphone", 45, Vector2(.38, .38), 2, .52, "Salon", "", "telephone"], radio = ["Radio d’Odette", 0, Vector2(.54, .25), 6, .68, "Unique", "pose", "radio"],
@@ -16,10 +16,12 @@ const C := {
 	banc = ["Banc de jardin", 90, Vector2(1.3, .55), 10, .62, "Jardin", "", ""], barbecue = ["Barbecue", 140, Vector2(.58, .50), 8, .65, "Jardin", "", ""], bac = ["Bac fleuri", 40, Vector2(.9, .34), 7, 0., "Jardin", "", ""], gnome = ["Gnome assoiffé", 35, Vector2(.30, .30), 7, .55, "Jardin", "", ""], flamant = ["Flamant rose", 40, Vector2(.34, .30), 6, .55, "Jardin", "", ""],
 	poele = ["Poêle à bois", 260, Vector2(.62, .56), 16, .72, "Trésors de l’île", "", ""], hamac = ["Hamac de pont", 150, Vector2(2.1, .8), 14, .72, "Trésors de l’île", "", ""], malle = ["Malle de marin", 95, Vector2(1., .54), 10, .62, "Trésors de l’île", "", "", .56],
 	sabot = ["Baignoire sabot", 420, Vector2(1.6, .78), 22, .72, "Trésors de l’île", "", ""], barometre = ["Baromètre", 70, Vector2(.30, .06), 10, 0., "Trésors de l’île", "mur", "", .62], longue_vue = ["Longue-vue", 340, Vector2(.72, .72), 22, .72, "Trésors de l’île", "", ""], globe = ["Grand globe", 210, Vector2(.62, .62), 17, .68, "Trésors de l’île", "", ""],
-	juke = ["Juke-box", 640, Vector2(.86, .56), 28, .8, "Trésors de l’île", "", ""], fresnel = ["Lampe de Fresnel", 460, Vector2(.52, .52), 25, .68, "Trésors de l’île", "", "lampe"], planetaire = ["Planétaire de Basile", 780, Vector2(1., 1.), 34, .85, "Trésors de l’île", "", ""], bain = ["Bain nordique", 980, Vector2(1.7, 1.7), 36, 1.12, "Trésors de l’île", "", ""]}
-const DEBLOQUE := {poele = 2, hamac = 2, malle = 2, sabot = 3, barometre = 3, longue_vue = 4, globe = 4, juke = 5, fresnel = 5, planetaire = 6, bain = 6} # missions du chapitre deux a accomplir avant de pouvoir l'acheter
+	juke = ["Juke-box", 640, Vector2(.86, .56), 28, .8, "Trésors de l’île", "", ""], fresnel = ["Lampe de Fresnel", 460, Vector2(.52, .52), 25, .68, "Trésors de l’île", "", "lampe"], planetaire = ["Planétaire de Basile", 780, Vector2(1., 1.), 34, .85, "Trésors de l’île", "", ""], bain = ["Bain nordique", 980, Vector2(1.7, 1.7), 36, 1.12, "Trésors de l’île", "", ""],
+	confiturier = ["Confiturier", 130, Vector2(.9, .36), 14, .62, "Souvenirs du bal", "", ""], poisson = ["Poisson naturalisé", 85, Vector2(.66, .07), 12, 0., "Souvenirs du bal", "mur", "", .34], lampions = ["Lampions", 60, Vector2(.34, .34), 9, 0., "Souvenirs du bal", "plafond", ""], gramophone = ["Gramophone", 290, Vector2(.52, .52), 20, .68, "Souvenirs du bal", "", ""],
+	emetteur = ["Émetteur de Basile", 520, Vector2(1.04, .56), 26, .72, "Souvenirs du bal", "", ""], piste = ["Piste de danse", 360, Vector2(2.4, 2.4), 24, 0., "Souvenirs du bal", "plat", ""], phares = ["Les deux phares", 900, Vector2(.96, .46), 36, .68, "Souvenirs du bal", "", ""]}
+const DEBLOQUE := {poele = 2, hamac = 2, malle = 2, sabot = 3, barometre = 3, longue_vue = 4, globe = 4, juke = 5, fresnel = 5, planetaire = 6, bain = 6, confiturier = 8, poisson = 9, lampions = 10, gramophone = 11, emetteur = 11, piste = 12, phares = 12} # missions a accomplir, depuis le debut du chapitre deux, avant de pouvoir l'acheter
 static func bloque(id: String, m: int) -> String: # titre de la mission qui le debloque ; vide : en vente
-	return "" if m >= Partie.CH2 + int(DEBLOQUE.get(id, -Partie.CH2)) else Chapitre2.MISSIONS[DEBLOQUE[id] - 1].titre
+	return "" if m >= Partie.CH2 + int(DEBLOQUE.get(id, -Partie.CH2)) else Partie.MISSIONS[Partie.CH2 + DEBLOQUE[id] - 1].titre
 static func nouveautes(m: int) -> Array: return DEBLOQUE.keys().filter(func(k: String) -> bool: return Partie.CH2 + DEBLOQUE[k] == m) # ce que cette etape vient d'ouvrir
 const HAUTS := ["biblio", "frigo", "armoire"] # dos au mur, ils disparaissent avec lui
 const TEINTES := {canard = ["Canard", Color(.10, .235, .27)], moutarde = ["Moutarde", Color(.72, .44, .10)], brique = ["Brique", Color(.50, .15, .10)], sauge = ["Sauge", Color(.36, .46, .30)], marine = ["Marine", Color(.09, .15, .30)], rose = ["Vieux rose", Color(.66, .38, .38)], prune = ["Prune", Color(.36, .20, .30)], sable = ["Sable", Color(.80, .66, .46)], gris = ["Gris", Color(.38, .39, .41)]}
@@ -58,13 +60,13 @@ func ton(c: String, defaut: Material) -> Material:
 func modele(id: String, ou: Node, c := "") -> MeshInstance3D:
 	var g := piece(id, c, ou); if id == "lit": g.set_meta("plat", piece("lit/plat", c, g)); var b := piece("lit/bosse", c, g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("bosse", b)
 	if id == "douche": var b := piece("douche/rideau", "", g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("rideau", b)
-	if C[id][5] == "Éclairage": g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
+	if C[id][5] == "Éclairage" or id == "lampions": g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	return g
 func piece(id: String, c: String, ou: Node) -> MeshInstance3D: # un maillage n'est calcule qu'une fois
 	var k := id + ":" + c; if not mailles.has(k): var o := Moule.new(200 + C.keys().find(id)); dessiner(o, id, c); mailles[k] = o.maille()
 	var g := MeshInstance3D.new(); g.mesh = mailles[k]; g.gi_mode = GeometryInstance3D.GI_MODE_STATIC; ou.add_child(g); return g
 func lumiere(id: String, g: Node3D) -> OmniLight3D:
-	var q: Array = {liseuse = [1.5, 2.6, 6.5], lampadaire = [1.5, .9, 3.4], lampe_t = [.34, 1.6, 3.6], suspension = [-.02, 1.4, 3.6], applique = [.1, .9, 3.2], fresnel = [1.16, 3., 7.], poele = [.62, 1.3, 3.2]}.get(id, []); if q.is_empty(): return null
+	var q: Array = {liseuse = [1.5, 2.6, 6.5], lampadaire = [1.5, .9, 3.4], lampe_t = [.34, 1.6, 3.6], suspension = [-.02, 1.4, 3.6], applique = [.1, .9, 3.2], fresnel = [1.16, 3., 7.], poele = [.62, 1.3, 3.2], lampions = [-.05, 1.2, 3.8]}.get(id, []); if q.is_empty(): return null
 	var l := OmniLight3D.new(); l.position = Vector3(0, q[0], .12 if id == "applique" else 0.); l.light_color = Color(1., .68, .38); l.set_meta("e", q[1]); l.omni_range = q[2]; l.omni_attenuation = 1.3; l.light_size = .06; l.shadow_bias = .04; l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID; g.add_child(l); return l
 func pied(o: Moule, m: Material, x: float, z: float, h: float, r := .02) -> void: o.tour(m, Vector3(x, 0, z), [[0, 0], [r * .6, 0], [r, h]], 14)
 func bouton(o: Moule, p: Vector3) -> void: o.tour(M.laiton, p, [[0, .024], [.013, .02], [.006, .008], [.006, 0]], 16, 1, Basis(Vector3.RIGHT, PI / 2))
@@ -270,6 +272,50 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 			o.tour(bois, Vector3(0, .04, 0), [[.74, 0], [0, .001]], 40); o.tour(s.maison.eau(), Vector3(0, .70, 0), [[.735, 0], [0, .002]], 44); o.tour(U.call(Color(.05, .16, .18), .3), Vector3(0, .50, 0), [[.735, 0], [0, .002]], 44)
 			o.nappe(bois, func(u: float, v: float) -> Vector3: var a := u * TAU; return Vector3(cos(a) * (.70 + v * .12), .855 + .012 * sin(v * PI), sin(a) * (.70 + v * .12)), 60, 4); o.pave(bois, Vector3(0, .16, .80), Vector3(.60, .04, .22), .01); for x: float in [-.25, .25]: o.pave(bois, Vector3(x, .07, .80), Vector3(.04, .14, .20), .008)
 			o.tour(M.fonte, Vector3(-.62, .84, -.42), [[.05, 0], [.05, .62], [.075, .64], [0, .72]], 18)
+		"confiturier": # etagere etroite, pots de toutes les prunes, couvre-pots de tissu
+			for x: float in [-.43, .43]: o.pave(M.clair, Vector3(x, .62, 0), Vector3(.03, 1.24, .32), .008)
+			o.pave(M.clair, Vector3(0, .62, -.15), Vector3(.86, 1.22, .014), .003); o.pave(M.clair, Vector3(0, 1.25, .01), Vector3(.94, .035, .36), .012)
+			var gelees := [Color(.86, .50, .06), Color(.30, .06, .20), Color(.62, .10, .06)]
+			for e in 4:
+				var y := .09 + e * .29; o.pave(M.clair, Vector3(0, y, 0), Vector3(.86, .024, .31), .005)
+				for k in 6: var x := -.35 + k * .14; var g: Color = gelees[(k + e) % 3]; o.tour(U.call(g, .12), Vector3(x, y + .012, .03), [[0, 0], [.045, 0], [.05, .012], [.05, .10], [.04, .118], [0, .118]], 20); o.tour([M.coussinB, M.coussinC, M.bleu][(k + e * 2) % 3], Vector3(x, y + .128, .03), [[.058, -.014], [.047, 0], [.045, .012], [0, .016]], 20); o.pave(M.page, Vector3(x, y + .065, .079), Vector3(.045, .032, .004), .002)
+		"poisson": # un bar sur sa planche, l'air surpris
+			o.pave(M.noyer, Vector3(0, 0, .012), Vector3(.66, .30, .024), .012); o.pave(M.laiton, Vector3(0, -.115, .026), Vector3(.17, .036, .004), .002)
+			var dos: Material = U.call(Color(.20, .30, .34), .25); var ventre: Material = U.call(Color(.70, .72, .68), .25); var couche := Basis(Vector3.BACK, -PI / 2)
+			o.tour(ventre, Vector3(-.23, .02, .05), [[0, 0], [.022, .02], [.048, .10], [.056, .19], [.042, .30], [.018, .39], [.014, .42], [0, .42]], 24, 1, couche); o.tour(dos, Vector3(-.225, .034, .05), [[0, 0], [.018, .02], [.042, .10], [.048, .19], [.036, .30], [.014, .39], [0, .41]], 24, 1, couche)
+			for q: Array in [[Vector3(.205, .055, .05), .75], [Vector3(.205, -.015, .05), -.75]]: o.pave(dos, q[0], Vector3(.10, .03, .008), .004, 1, Basis(Vector3.BACK, q[1]))
+			for q: Array in [[Vector3(-.03, .083, .05), .12, -.10], [Vector3(-.02, -.045, .05), .06, .35]]: o.pave(dos, q[0], Vector3(q[1], .035, .006), .003, 1, Basis(Vector3.BACK, q[2]))
+			o.tour(M.page, Vector3(-.185, .035, .078), [[0, 0], [.014, 0], [.011, .008], [0, .010]], 16, 1, Basis(Vector3.RIGHT, PI / 2)); o.tour(M.noir, Vector3(-.185, .035, .086), [[0, 0], [.006, 0], [0, .005]], 12, 1, Basis(Vector3.RIGHT, PI / 2))
+		"lampions": # trois lanternes de papier, a des hauteurs differentes
+			for q: Array in [[Vector3(-.09, 0, .04), Color(1., .52, .14), .11], [Vector3(.10, .06, .05), Color(.95, .22, .20), .09], [Vector3(.01, -.10, -.09), Color(1., .80, .36), .10]]:
+				var p: Vector3 = q[0]; var r: float = q[2]; o.tour(M.noir, p, [[.003, r], [.003, .35 - p.y]], 6)
+				o.nappe(s.maison.lueur(q[1], 1.1), func(u: float, v: float) -> Vector3: var la := (v - .5) * PI * .86; var k := r * (1. + .035 * cos(v * PI * 14.)); return p + Vector3(cos(u * TAU) * cos(la) * k, sin(la) * r * .92, sin(u * TAU) * cos(la) * k), 28, 42)
+				for e: float in [-1., 1.]: o.tour(M.noyer, p + Vector3(0, e * r * .90 - .008, 0), [[0, 0], [r * .30, 0], [r * .30, .016], [0, .016]], 18)
+		"gramophone": # gueridon, caisse, disque et grand pavillon de laiton
+			o.tour(M.noyer, Vector3.ZERO, [[0, 0], [.17, 0], [.18, .02], [.04, .05], [.03, .32], [.05, .58], [.22, .62], [.235, .625], [.235, .645], [0, .65]], 36); o.pave(M.noyer, Vector3(0, .72, .02), Vector3(.34, .14, .34), .014); o.pave(M.laiton, Vector3(0, .665, .02), Vector3(.355, .014, .355), .004)
+			o.tour(M.noir, Vector3(0, .792, .04), [[0, 0], [.135, 0], [.135, .008], [.045, .009], [0, .009]], 40); o.tour(M.rouge, Vector3(0, .801, .04), [[.042, 0], [0, .001]], 24); o.tour(M.laiton, Vector3(.17, .72, .04), [[.007, 0], [.007, .07], [0, .07]], 10, 1, Basis(Vector3.BACK, -PI / 2)); o.pave(M.noyer, Vector3(.24, .695, .04), Vector3(.018, .06, .018), .006)
+			o.tour(M.laiton, Vector3(0, .79, -.13), [[.02, 0], [.014, .02], [.014, .26], [0, .27]], 16); var ax := Basis(Vector3.RIGHT, .95); o.pave(M.laiton, Vector3(.0, .85, -.03), Vector3(.012, .012, .20), .004, 1, Basis(Vector3.RIGHT, .35))
+			o.nappe(M.laiton, func(u: float, v: float) -> Vector3: var a := u * TAU; var r := .018 + .23 * pow(v, 2.3) * (1. + .05 * cos(a * 8.) * v); return Vector3(0, 1.03, -.14) + ax * Vector3(cos(a) * r, v * .42, sin(a) * r), 64, 24); o.nappe(M.laiton, func(u: float, v: float) -> Vector3: var a := -u * TAU; var r := .014 + .23 * pow(v, 2.3) * (1. + .05 * cos(a * 8.) * v); return Vector3(0, 1.03, -.14) + ax * Vector3(cos(a) * r, v * .42, sin(a) * r), 64, 24)
+		"emetteur": # deux bras de metal, cadrans, lampes, manipulateur et antenne
+			o.pave(M.noyer, Vector3(0, .735, 0), Vector3(1.04, .035, .56), .010); for x: float in [-.46, .46]: for z: float in [-.22, .22]: pied(o, M.noyer, x, z, .72, .026)
+			o.pave(U.call(Color(.22, .29, .27), .45), Vector3(-.08, .955, -.10), Vector3(.76, .40, .30), .018); o.pave(M.gris, Vector3(-.08, .955, .053), Vector3(.70, .34, .010), .004); var av := Basis(Vector3.RIGHT, PI / 2)
+			for q: Array in [[-.33, 1.04, .062], [-.15, 1.04, .062]]: o.tour(M.laiton, Vector3(q[0], q[1], .056), [[q[2] + .010, 0], [q[2] + .008, .010], [q[2], .010]], 32, 1, av); o.tour(s.maison.lueur(Color(1., .80, .48), .9), Vector3(q[0], q[1], .058), [[q[2], 0], [0, .001]], 32, 1, av); o.pave(M.noir, Vector3(q[0] + .012, q[1] + .015, .064), Vector3(.004, .055, .002), .001, 1, Basis(Vector3.BACK, -.6))
+			for k in 5: o.tour(M.noir, Vector3(-.35 + k * .085, .87, .056), [[.024, 0], [.021, .022], [0, .024]], 20, 1, av); o.pave(M.page, Vector3(-.35 + k * .085, .888, .080), Vector3(.003, .012, .002), .0005)
+			for k in 3: o.tour(s.maison.lueur([Color(1., .30, .10), Color(1., .66, .16), Color(.30, .85, .40)][k], 2.2), Vector3(.02 + k * .05, 1.08, .056), [[0, .012], [.009, .008], [.011, 0]], 14, 1, av)
+			for k in 8: o.pave(M.noir, Vector3(.11 + k * .018, .94, .060), Vector3(.007, .14, .004), .002)
+			for k in 3: o.tour(M.verre, Vector3(-.30 + k * .10, 1.155, -.12), [[.024, 0], [.028, .03], [.026, .07], [.010, .095], [0, .10]], 18); o.tour(s.maison.lueur(Color(1., .45, .12), 2.6), Vector3(-.30 + k * .10, 1.16, -.12), [[0, 0], [.008, .01], [.008, .05], [0, .055]], 10)
+			o.pave(M.noir, Vector3(.40, .762, .12), Vector3(.13, .018, .20), .006); o.pave(M.laiton, Vector3(.40, .792, .10), Vector3(.016, .010, .16), .003, 1, Basis(Vector3.RIGHT, .06)); o.tour(M.noir, Vector3(.40, .794, .175), [[0, 0], [.022, .002], [.024, .012], [0, .016]], 18)
+			o.tour(M.inox, Vector3(.24, 1.15, -.18), [[.010, 0], [.008, .04], [.003, .06], [.002, .78], [.007, .785], [0, .80]], 10, 1, Basis(Vector3.BACK, -.12))
+		"piste": # parquet demontable a damier, bord de laiton
+			for x in 6: for z in 6: o.pave(M.clair if (x + z) % 2 else M.noyer, Vector3(-1. + x * .4 - .0, .006, -1. + z * .4), Vector3(.396, .012, .396), .002, 1, Basis(Vector3.UP, PI / 2 * ((x + z) % 2)))
+			for e: float in [-1., 1.]: o.pave(M.laiton, Vector3(e * 1.205, .006, 0), Vector3(.016, .014, 2.42), .003); o.pave(M.laiton, Vector3(0, .006, e * 1.205), Vector3(2.42, .014, .016), .003)
+		"phares": # les deux lumieres face a face, au-dessus d'une mer de verre
+			o.pave(M.noyer, Vector3(0, .36, 0), Vector3(.94, .72, .42), .014); for x: float in [-.235, .235]: o.pave(M.noyer, Vector3(x, .36, .213), Vector3(.43, .60, .014), .006); bouton(o, Vector3(x * .15, .40, .222))
+			o.pave(U.call(Color(.04, .17, .22), .08), Vector3(0, .735, 0), Vector3(.92, .03, .40), .008); for k in 9: o.nappe(M.verre, func(u: float, v: float) -> Vector3: return Vector3((u - .5) * .86, .752 + .006 * sin(u * 34. + k) + .004 * sin(v * PI), -.17 + k * .042 + (v - .5) * .03), 40, 3)
+			for e: float in [-1., 1.]:
+				var x := e * .33; o.tour(M.pierre, Vector3(x, .748, 0), [[.115, 0], [.10, .03], [.06, .05], [0, .05]], 14); for k in 5: var a := .052 - k * .006; o.tour((M.rouge if e < 0. else M.bleu) if k % 2 else M.blanc, Vector3(x, .79 + k * .066, 0), [[a, 0], [a - .006, .066]], 28)
+				o.tour(M.noir, Vector3(x, 1.12, 0), [[0, 0], [.038, 0], [.038, .008], [0, .008]], 22); o.tour(s.maison.lueur(Color(1., .82, .45), 2.6), Vector3(x, 1.128, 0), [[0, 0], [.020, 0], [.020, .042], [0, .042]], 18); o.tour(M.rouge if e < 0. else M.bleu, Vector3(x, 1.17, 0), [[.030, 0], [.019, .018], [0, .036]], 22)
+			o.pave(M.noyer, Vector3(.02, .770, .03), Vector3(.075, .016, .026), .006); o.pave(M.noyer, Vector3(.02, .80, .03), Vector3(.004, .055, .004), .001); o.pave(M.drap, Vector3(.034, .805, .03), Vector3(.026, .036, .002), .001) # le bateau, entre les deux
 		"maquette":
 			o.pave(M.noyer, Vector3(0, .30, 0), Vector3(.32, .60, .32), .012); o.tour(M.pierre, Vector3(0, .60, 0), [[.14, 0], [.12, .03], [.07, .05], [0, .05]], 14); for k in 5: var a := .062 - k * .007; o.tour(M.rouge if k % 2 else M.blanc, Vector3(0, .645 + k * .062, 0), [[a, 0], [a - .007, .062]], 26)
 			o.tour(M.noir, Vector3(0, .955, 0), [[0, 0], [.042, 0], [.042, .008], [0, .008]], 22); o.tour(s.maison.lueur(Color(1., .82, .45), 2.2), Vector3(0, .963, 0), [[0, 0], [.021, 0], [.021, .04], [0, .04]], 18); o.tour(M.rouge, Vector3(0, 1.003, 0), [[.032, 0], [.02, .018], [0, .035]], 22)

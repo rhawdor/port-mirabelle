@@ -6,6 +6,7 @@ Un jeu de simulation de vie avec une histoire. Tu hérites de la maison d'Odette
 
 - Une histoire en missions, avec des voisins qui ont leur caractère et leurs habitudes
 - Un chapitre deux sur l'île de la Quetsche : une deuxième maison, plus grande, un phare à rallumer et des meubles rares à débloquer
+- Un chapitre trois où Basile, l’ancien gardien de l’île, débarque : un nouveau voisin, la pêche et son carnet, des confitures, et un bal sur le quai
 - Huit besoins à surveiller, trois compétences, un métier, des pannes et des factures
 - Un éditeur de maison : murs, portes, fenêtres, papiers peints, sols et une soixantaine de meubles
 - Des dialogues en français, avec des voix

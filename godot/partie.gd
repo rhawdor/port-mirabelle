@@ -16,8 +16,9 @@ const AIDE := "Clic : agir, parler, marcher\nZQSD, flèches ou glisser : déplac
 const PUBS := ["Une publicité : « Vautour Plaza, votre futur vous surplombe. »", "Une facture d’eau de 1987. Odette l’avait encadrée.", "Un catalogue de nains de jardin, page 12 cornée.", "Rien. Même les factures ont pitié."]
 const LETTRE := [["", "« Si tu lis ceci, c’est que je suis partie un peu vite. Ne t’inquiète pas. Enfin, pas tout de suite. »"], ["", "« Mange quelque chose, prends une douche, fais la connaissance de Gus. Et surtout : ne vends JAMAIS la maison à Vautour. Odette »"], ["Toi", "Vautour ? Ça ne sent pas bon. À moins que ce soit moi. Quinze heures de bus, quand même."]]
 const INTRO := [["", "Port-Mirabelle, terminus du bus. Trois rues, un phare éteint, et des mirabelles partout."], ["", "Ta grand-tante Odette t’a confié sa maison. Puis elle a disparu, il y a trois semaines, sans prévenir personne."], ["Toi", "Bon. Une maison gratuite, une tante évaporée, et des voisins déjà installés au salon. Commençons par la boîte aux lettres."]]
-static var MISSIONS: Array = DEBUT + Histoire.MISSIONS + Chapitre2.MISSIONS
+static var MISSIONS: Array = DEBUT + Histoire.MISSIONS + Chapitre2.MISSIONS + Chapitre3.MISSIONS
 static var CH2: int = DEBUT.size() + Histoire.MISSIONS.size() # premiere mission du chapitre deux
+static var CH3: int = CH2 + Chapitre2.MISSIONS.size()
 const DOMICILE := ["maison", "meubles", "casse", "flaques", "traces", "mieux"] # ce qui appartient a une maison, et reste sur place quand on prend le bateau
 const DEBUT := [
 	{id = "lettre", titre = "Une lettre au soleil", buts = ["Lire la lettre dans la boîte aux lettres du jardin"]},
@@ -53,7 +54,7 @@ func voyager(ou: String) -> void: # le monde est rebati a l'arrivee, depuis la s
 	recit_ouvert = true; voile.visible = true; voile.color.a = 1.; rn.visible = true; rn.text = "En mer"; rt.text = "Cap sur l’île de la Quetsche…" if ou == "ile" else "Cap sur Port-Mirabelle…"; for b: Button in voile.find_children("*", "Button", true, false): b.visible = false
 	for k in 3: await get_tree().process_frame
 	systeme.partir("res://salon.tscn")
-func sauver() -> void: if not simule and not voyage: P.pos = [salon.joueur.position.x, salon.joueur.position.z] if not occupe() else P.pos; salon.causerie.S.p = P; salon.causerie.sauver_partie()
+func sauver() -> void: if not simule and not voyage: P.pos = [salon.joueur.position.x, salon.joueur.position.z] if not occupe() and salon.bal_ == null else P.pos; salon.causerie.S.p = P; salon.causerie.sauver_partie()
 func heure() -> float: return fmod(P.t / 60., 24.)
 func jourN() -> int: return int(P.t / 1440.)
 func weekend() -> bool: return jourN() % 7 > 4
@@ -70,6 +71,9 @@ var feu: Dictionary:
 	get: return P.feu
 func gagner(n: int, t: String) -> void: P.argent += n; son("argent", -13.); toast("%s : +%d ƒ" % [t, n], true)
 func mission() -> String: return MISSIONS[P.m].id if P.m < MISSIONS.size() else ""
+static func lieu_de(id: String) -> String: # ou se joue cette mission ; vide : partout
+	for m: Dictionary in MISSIONS: if m.id == id: return m.get("lieu", "")
+	return ""
 func occupe() -> bool: return act.get("etat", "") == "faire"
 func travaille() -> bool: return occupe() and act.nom == "Travailler"
 func progresser(c: String, n: float) -> void:
@@ -96,6 +100,7 @@ func actions(id: String) -> Array:
 			var si: String = "" if P.f.get("quetsches", 0) <= P.t else "les fruits repoussent"
 			l = [A("Cueillir et vendre les quetsches", 75, {energie = -9, hygiene = -14, fun = -6}, {pose = "cueillir", si = si, fin = func() -> void: P.f.quetsches = P.t + 2400; gagner(45, "Un cageot de quetsches vendu")}), A("Manger des quetsches", 12, {faim = 22}, {pose = "cueillir", si = si, fin = func() -> void: P.f.quetsches = P.t + 600; P.f.mange = 1})]
 			if mission() == "lentille" and not P.f.has("eclat"): l.append(A("Creuser entre les racines", 45, {energie = -16, hygiene = -34, fun = 5}, {si = "" if P.b.energie >= 25. else "trop de fatigue", fin = func() -> void: recit(Chapitre2.ECLAT, func() -> void: P.f.eclat = 1)}))
+			if mission() == "tarte" and not P.f.has("quetsches_t"): l.append(A("Choisir des quetsches pour la tarte", 20, {fun = 4, hygiene = -4}, {pose = "cueillir", fin = func() -> void: P.f.quetsches_t = 1; toast("Les plus belles quetsches de l’île. Le vent avait déjà fait le tri.", true)}))
 		"phare_ile":
 			if mission() == "feu" and not P.f.has("montee"): l.append(A("Monter la lentille", 120, {energie = -20, hygiene = -16, fun = 10}, {pose = "absent", comp = ["mecanique", .8], si = "" if niv("mecanique") >= 3 else "mécanique niveau 3", fin = func() -> void: P.f.montee = 1; toast("La lentille est en place. Elle attend la nuit.", true)}))
 			elif mission() == "feu" and not P.f.has("feu_ile"): l.append(A("Allumer le phare", 60, {fun = 40, social = 30}, {pose = "absent", si = "il faut d’abord prévenir Lila" if not P.f.has("annonce") else ("" if heure() >= 21. or heure() < 4. else "la nuit, de 21 h à 4 h"), fin = func() -> void: recit(Chapitre2.FEU, func() -> void: P.f.feu_ile = 1)}))
@@ -106,7 +111,7 @@ func actions(id: String) -> Array:
 		"wc": l = [A("Utiliser les toilettes", 7, {vessie = 110}, {pose = "assis"})]
 		"lavabo": l = [A("Se parler avec assurance", 60, {fun = -6}, {comp = ["charisme", 1.], pose = "parler"}), A("Se rafraîchir", 10, {hygiene = 28})]
 		"frigo": l = [A("Grignoter des restes", 15, {faim = 45}, {cout = 6, fin = mange, trajet = "manger", plat = "Restes"})] + ([A("Finir la soupe de Gus", 15, {faim = 60, fun = 5}, {trajet = "manger", plat = "Soupe de Gus", fin = func() -> void: P.f.soupe = P.t + 1080; mange()})] if P.argent < 14 and P.f.get("soupe", 0) <= P.t else [])
-		"gaziniere": l = [] if not feu.is_empty() else [A("Cuisiner un bon plat", 45, {}, {cout = 14, comp = ["cuisine", .8], fin = cuisiner})]
+		"gaziniere": l = [] if not feu.is_empty() else [A("Cuisiner un bon plat", 45, {}, {cout = 14, comp = ["cuisine", .8], fin = cuisiner})] + fourneaux()
 		"chaise":
 			l.append(A("S’asseoir un moment", 25, {confort = 35}, {pose = "assis", si = "déjà pris" if not simule and etapes.occupe(id) else ""}))
 		"evier": if not etapes.sales().is_empty(): l = [etapes.tout()]
@@ -126,7 +131,7 @@ func actions(id: String) -> Array:
 				if mission() == "carte" and not sur_ile(): l.append(A("Lire la carte postale", 3, {}, {pose = "lire", outil = "papier", fin = func() -> void: recit(Chapitre2.CARTE, func() -> void: P.f.carte = 1)}))
 				if not P.facture.is_empty(): l.append(A("Payer les factures (%d ƒ)" % P.facture.montant, 5, {}, {cout = int(P.facture.montant), fin = func() -> void: toast("Factures réglées."); P.facture = {}}))
 				l.append(A("Relever le courrier", 3, {fun = 1}, {pose = "lire", outil = "papier", fin = func() -> void: toast(PUBS.pick_random())}))
-		"mirabellier": var si: String = "" if P.f.get("cueilli", 0) <= P.t else "les fruits repoussent"; l = [A("Cueillir et vendre les fruits", 75, {energie = -9, hygiene = -14, fun = -6}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 2400; gagner(35, "Un panier de mirabelles vendu")}), A("Manger des mirabelles", 12, {faim = 22}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 600; P.f.mange = 1})] + ([A("Creuser entre les racines", 45, {energie = -16, hygiene = -34, fun = 5}, {si = "" if P.b.energie >= 25. else "trop de fatigue", fin = func() -> void: P.f.coffret = 1; recit(Histoire.COFFRET)})] if mission() == "arbre" and not P.f.has("coffret") else [])
+		"mirabellier": var si: String = "" if P.f.get("cueilli", 0) <= P.t else "les fruits repoussent"; l = [A("Cueillir et vendre les fruits", 75, {energie = -9, hygiene = -14, fun = -6}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 2400; gagner(35, "Un panier de mirabelles vendu")}), A("Manger des mirabelles", 12, {faim = 22}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 600; P.f.mange = 1})] + ([A("Creuser entre les racines", 45, {energie = -16, hygiene = -34, fun = 5}, {si = "" if P.b.energie >= 25. else "trop de fatigue", fin = func() -> void: P.f.coffret = 1; recit(Histoire.COFFRET)})] if mission() == "arbre" and not P.f.has("coffret") else []) + ([A("Choisir des mirabelles pour la tarte", 20, {fun = 4, hygiene = -4}, {pose = "cueillir", fin = func() -> void: P.f.mirabelles_t = 1; toast("Un plein bol de mirabelles. Tu n’en as presque pas mangé.", true)})] if mission() == "tarte" and not P.f.has("mirabelles_t") else [])
 		"portail": if not P.job.is_empty(): l = [A("Travailler", maxf(60., (METIERS[P.job.id].h[1] - heure()) * 60.), {energie = -14, fun = -4, hygiene = -10, social = 30, confort = 4, vessie = 46, faim = 16}, {pose = "absent", fin = fin_service})]
 	return l
 func chemin_du_port() -> Array:
@@ -137,8 +142,37 @@ func chemin_du_port() -> Array:
 		else: l.append(A("Embarquer pour l’île", 60, {energie = -4, fun = 8}, {pose = "absent", fin = voyager.bind("ile") if not P.ailleurs.is_empty() else func() -> void: recit(Chapitre2.TRAVERSEE, voyager.bind("ile"))}))
 	if P.f.has("cle") and not P.f.has("phare"): l.append(A("Monter au phare", 90, {energie = -8, fun = 20}, {pose = "absent", si = "" if h >= 21. or h < 4. else "la nuit, de 21 h à 4 h", fin = func() -> void: recit(Histoire.PHARE, func() -> void: P.f.phare = 1)}))
 	if P.f.get("atelier", 0) == -1: l.append(A("Aider Gus à l’atelier", 120, {social = 24, hygiene = -24, energie = -14}, {pose = "absent", comp = ["mecanique", .8], fin = func() -> void: P.f.atelier = P.t + 1080; rel().gus = mini(100, rel().gus + 8); gagner(40, "Gus te paie ta part, amitié +8")}))
+	if P.f.has("canne"): l.append(A("Pêcher au bout du ponton" if sur_ile() else "Pêcher au bout du quai", 60, {fun = 26, energie = -6, confort = -6, hygiene = -6}, {pose = "absent", fin = pecher}))
+	if not sur_ile(): l.append_array(quai())
 	if sur_ile(): l.append(A("Faire le tour de l’île", 45, {fun = 34, social = 8, energie = -8, confort = -4}, {pose = "absent", fin = func() -> void: toast(["Vingt minutes. Tu as fait le tour, puis tu l’as refait dans l’autre sens.", "Le goéland de la traversée habite ici. Il ne t’a pas dit bonjour.", "Sur un rocher, deux initiales gravées : O et B.", "La marée a déposé une bouteille. Vide. Tu as quand même vérifié."].pick_random())})); return l
 	l.append(A("Se promener sur le port", 60, {fun = 32, social = 22, energie = -8, confort = -6}, {pose = "absent", fin = func() -> void: toast(["Les mouettes t’ont suivi jusqu’au bout de la digue.", "Le vieux bus attend au terminus. Il attend toujours.", "Quelqu’un a peint « Vive Odette » sur le quai.", "Un pêcheur t’explique la mer pendant une heure. Elle est grande."].pick_random())})); return l
+func quai() -> Array: # ce qui se passe du cote de la conserverie
+	var l := []; var h := heure(); var m := mission(); var soir := "" if h >= 20. else "de 20 h à minuit"
+	if m == "bateau_nord" and not P.f.has("venu"): l.append(A("Attendre le premier bateau", 60, {fun = 6, confort = -8}, {pose = "absent", si = "" if h >= 6. and h < 11. else "de 6 h à 11 h", fin = func() -> void: recit(Chapitre3.ARRIVEE, debarquer)}))
+	if m == "quai" and P.f.has("quai") and int(P.f.get("deblai", 0)) < 3: l.append(A("Déblayer le quai (%d sur 3)" % (int(P.f.get("deblai", 0)) + 1), 90, {energie = -22, hygiene = -26, social = 12}, {pose = "absent", comp = ["mecanique", .5], si = "" if P.b.energie >= 30. else "trop de fatigue", fin = deblayer}))
+	if m == "bal": l.append(A("Descendre au bal", 120, {fun = 60, social = 60, energie = -14}, {pose = "absent", si = "il te faut quelqu’un pour ouvrir le bal" if not P.f.has("cavalier") else soir, fin = func() -> void: recit(Chapitre3.OUVERTURE + Chapitre3.DANSE[P.f.cavalier] + Chapitre3.MINUIT, func() -> void: P.f.bal = 1)}))
+	if P.f.has("bal"): l.append(A("Danser sur le quai", 90, {fun = 60, social = 45, energie = -14, hygiene = -8}, {pose = "absent", si = soir if jourN() % 7 == 5 else "le samedi soir", fin = func() -> void: toast(["Un, deux, trois. Un, deux, pied. Gus fait semblant de ne pas regarder.", "Régis a ouvert le bal. Il était en avance de quarante minutes.", "La sirène a joué juste, ce soir. Tout le monde a été un peu déçu.", "Odette a usé un quatrième partenaire. Basile compte les points."].pick_random())}))
+	return l
+func debarquer() -> void: P.f.venu = 1; if not simule: salon.inviter("basile")
+func deblayer() -> void:
+	P.f.deblai = int(P.f.get("deblai", 0)) + 1
+	toast(["", "Régis est venu avec sa brouette. Il l’a poussée à vide, pour le plaisir.", "Gus déplace les pierres une par une. Il leur parle.", "On voit le sol ! Lila a déjà dansé dessus."][mini(P.f.deblai, 3)], true)
+func pecher() -> void:
+	if mission() == "sacoche" and sur_ile() and not P.f.has("sacoche"): # deux bottes, puis le sac postal
+		var n := int(P.f.get("lignes", 0)); P.f.lignes = n + 1
+		if n < Chapitre3.RATES.size(): toast(Chapitre3.RATES[n])
+		else: recit(Chapitre3.SACOCHE, func() -> void: P.f.sacoche = 1)
+		return
+	if randf() < .18: toast(Chapitre3.VIDES.pick_random()); return
+	var q := Chapitre3.tirer(Chapitre3.prises(sur_ile(), heure())); var c: Dictionary = P.f.get_or_add("poissons", {}); c[q[0]] = int(c.get(q[0], 0)) + 1
+	gagner(q[2], "%s (carnet : %d sur %d)" % [q[1], c.size(), Chapitre3.PRISES.size()])
+	if c.size() == Chapitre3.PRISES.size() and not P.f.has("carnet"): P.f.carnet = 1; gagner(300, "Carnet de pêche complet")
+func fourneaux() -> Array: # recettes du chapitre trois
+	var l := []; var m := mission(); var n := int(P.f.get("fournees", 0))
+	if m == "tarte" and not P.f.has("tarte"): l.append(A("Cuire la tarte aux deux prunes", 60, {fun = 8}, {cout = 10, comp = ["cuisine", .8], si = "il faut des mirabelles et des quetsches" if not (P.f.has("mirabelles_t") and P.f.has("quetsches_t")) else ("" if niv("cuisine") >= 2 else "cuisine niveau 2"), fin = func() -> void: P.f.tarte = 1; toast("Moitié dorée, moitié violette. Personne ne pourra dire que tu as pris parti.", true)}))
+	if m == "orchestre" and n < 3: l.append(A("Cuire de la confiture (%d sur 3)" % (n + 1), 60, {hygiene = -8, fun = 6}, {cout = 12, comp = ["cuisine", .8], fin = func() -> void: P.f.fournees = n + 1; toast(["Première fournée. La cuisine colle.", "Deuxième fournée. Tu colles aussi.", "Troisième fournée. Il y a de la confiture au plafond, et elle est très bonne."][n], true)}))
+	if P.f.has("bal"): l.append(A("Vendre de la confiture au marché", 60, {hygiene = -8, fun = 4}, {cout = 12, comp = ["cuisine", .8], si = "" if P.f.get("marche", 0) <= P.t else "une fournée par jour", fin = func() -> void: P.f.marche = P.t + 1080; gagner(34 + niv("cuisine") * 9, "Pots de confiture vendus")}))
+	return l
 func meuble(id: String) -> Array: # ce qu'on peut faire avec un meuble achete
 	match id:
 		"gnome": return [A("Arroser le gnome", 5, {fun = 14}, {pose = "porter", outil = "arrosoir", fin = func() -> void: toast("Le gnome ne dit rien. Mais il a l’air content.")})]
@@ -154,6 +188,10 @@ func meuble(id: String) -> Array: # ce qu'on peut faire avec un meuble achete
 		"juke": return [A("Écouter un disque du juke-box", 30, {fun = 75, social = 14, energie = -4}, {pose = "debout"})]
 		"planetaire": return [A("Mettre les planètes en marche", 25, {fun = 55, confort = 12}, {pose = "agir", comp = ["mecanique", .5]})]
 		"bain": return [A("Se prélasser dans l’eau chaude", 50, {hygiene = 60, confort = 104, fun = 50, energie = 10}, {pose = "assis", si = "il y a déjà quelqu’un" if not simule and etapes.siege_pris(id) else ""})]
+		"confiturier": return [A("Goûter une confiture", 8, {faim = 16, fun = 12}, {pose = "debout"})]
+		"gramophone": return [A("Danser au son du gramophone", 25, {fun = 58, social = 8, energie = -6}, {pose = "debout"})]
+		"emetteur": return [A("Appeler le large", 30, {social = 50, fun = 20}, {pose = "parler", comp = ["charisme", .4], fin = func() -> void: toast(["Un cargo te répond. Il transporte des parapluies et du vague à l’âme.", "Quelqu’un, au Nord, a bien reçu. Il demande des nouvelles de Basile.", "« Ici personne. » C’était Lila."].pick_random())})]
+		"phares": return [A("Faire un long, deux courts", 15, {fun = 34, social = 16}, {pose = "agir", fin = func() -> void: toast("Dehors, quelqu’un répond. Un long, deux courts." if heure() >= 21. or heure() < 5. else "Les deux petites lampes se répondent. Les grandes attendent la nuit.")})]
 		"maquette": return [A("Rêver un peu", 12, {fun = 20}, {pose = "debout"})]
 		"fauteuil": return [A("S’installer au fond", 40, {confort = 100, fun = 20, energie = 12}, {pose = "assis", si = "déjà pris" if not simule and etapes.siege_pris(id) else ""})]
 		"banc": return [A("Prendre l’air", 40, {confort = 70, fun = 30, energie = 10}, {pose = "assis"})]
@@ -242,13 +280,15 @@ func saisie(qui: String) -> void: var n := mini(90, roundi(P.argent * .4)); P.ar
 func amis_(q: String) -> int: return int(rel().get(q, 0))
 func extras(q: String) -> Array: # boutons ajoutes aux conversations : [texte, effet, impossible]
 	var scene := func(l: Array, k: String, v: Variant) -> void: salon.causerie.dire(l.duplicate(true), func() -> void: P.f[k] = v; salon.causerie.fermer(); avancer_histoire(); sauver())
+	var conte := func(l: Array, k: String, v: Variant) -> void: salon.causerie.fermer(); recit(l, func() -> void: P.f[k] = v) # plusieurs voix : le recit prend la suite
+	var suite := chapitre3(q, scene, conte); if not suite.is_empty() and q != "gus": return suite
 	if q == "odette" and mission() == "journal" and P.f.has("journal") and not P.f.has("basile"): return [["Lui montrer le journal", scene.bind(Chapitre2.BASILE, "basile", 1), false]]
 	if q == "lila" and mission() == "feu" and not P.f.has("annonce"): return [["Lui demander d’ouvrir l’antenne", scene.bind(Chapitre2.ANTENNE, "annonce", 1), false]]
 	if q == "regis" and mission() == "lentille" and not P.f.has("prisme"):
 		var payer := func() -> void: salon.causerie.dire(Chapitre2.REGIS_ACHAT.duplicate(true), func() -> void: P.argent -= Chapitre2.PRIX; P.f.prisme = 1; salon.causerie.fermer(); avancer_histoire(); sauver())
 		return [["Racheter son presse-papiers (%d ƒ)" % Chapitre2.PRIX, payer, P.argent < Chapitre2.PRIX], ["Lui parler du phare de l’île" + ("" if amis_("regis") >= 40 else " · amitié 40"), scene.bind(Chapitre2.REGIS_DON, "prisme", 1), amis_("regis") < 40]]
 	if q == "gus":
-		var l := []; if mission() == "traversee" and not P.f.has("bateau"): l.append(["Lui demander un bateau", scene.bind(Chapitre2.BATEAU, "bateau", 1), false])
+		var l := suite; if mission() == "traversee" and not P.f.has("bateau"): l.append(["Lui demander un bateau", scene.bind(Chapitre2.BATEAU, "bateau", 1), false])
 		if mission() == "lentille" and not P.f.has("lentille"): var pret: bool = P.f.has("eclat") and P.f.has("prisme"); l.append(["Lui confier les morceaux" + ("" if pret else " · il en manque"), scene.bind(Chapitre2.GUS, "lentille", 1), not pret])
 		if mission() == "phare" and not P.f.has("cle"): l.append(["Lui montrer la clé" + ("" if amis_("gus") >= 45 else " · amitié 45"), scene.bind(Histoire.CLE, "cle", 1), amis_("gus") < 45])
 		var pris: bool = P.f.get("atelier", 0) > P.t; l.append(["Aider à l’atelier (40 ƒ)" + (" · demain" if pris else ("" if amis_("gus") >= 20 else " · amitié 20")), func() -> void: P.f.atelier = -1; salon.causerie.partir(); salon.visites.partir("gus"); enfiler("chemin", "Aider Gus à l’atelier"), pris or amis_("gus") < 20]); return l
@@ -257,6 +297,23 @@ func extras(q: String) -> Array: # boutons ajoutes aux conversations : [texte, e
 	if q != "regis" or mission() != "taxe" or P.f.has("taxe"): return []
 	var du := int(P.f.get("du", 450)); var r := roundi(du * .6); var n := niv("charisme") >= 2; var solde := func(c: int) -> void: P.argent -= c; P.f.taxe = 1; sauver()
 	return [["Payer la taxe (%d ƒ)" % du, func() -> void: solde.call(du); salon.causerie.dire([["regis", "Le compte y est. En pièces. Collantes. C’est… de la mirabelle ?"]], salon.causerie.fermer), P.argent < du], ["Négocier (%d ƒ)" % r if n else "Négocier · charisme niveau 2", func() -> void: solde.call(r); salon.causerie.dire([["moi", "Une taxe sur la vue, avec un phare éteint ? Ça mérite une ristourne."], ["regis", "… Moins quarante pour cent. Et vous ne racontez ça à personne."]], salon.causerie.fermer), not n or P.argent < r]]
+func chapitre3(q: String, scene: Callable, conte: Callable) -> Array:
+	var m := mission()
+	if q == "basile" and m == "bateau_nord" and not P.f.has("reste"): return [["Le retenir", scene.bind(Chapitre3.RESTER, "reste", 1), false]]
+	if q in ["odette", "basile"] and m == "tarte" and P.f.has("tarte"):
+		var autre := "basile" if q == "odette" else "odette"; var pret: bool = salon.visites.chez(q) and salon.visites.chez(autre); return [["Servir la tarte" + ("" if pret else " · il manque " + Voisin.QUI[autre].nom), conte.bind(Chapitre3.TABLE, "servie", 1), not pret]]
+	if q == "gus" and m == "sacoche" and not P.f.has("canne"): return [["Lui emprunter sa canne à pêche", scene.bind(Chapitre3.CANNE, "canne", 1), false]]
+	if q == "basile" and m == "sacoche" and P.f.has("sacoche"): return [["Lui remettre les lettres", conte.bind(Chapitre3.LETTRES, "lettres", 1), false]]
+	if q == "regis" and m == "quai" and not P.f.has("quai"):
+		if P.f.get("fin", "") == "ami": return [["Lui demander le quai", scene.bind(Chapitre3.QUAI_AMI, "quai", 1), false]]
+		var louer := func() -> void: salon.causerie.dire(Chapitre3.QUAI_LOYER.duplicate(true), func() -> void: P.argent -= Chapitre3.LOCATION; P.f.quai = 1; salon.causerie.fermer(); avancer_histoire(); sauver())
+		return [["Louer le quai (%d ƒ)" % Chapitre3.LOCATION, louer, P.argent < Chapitre3.LOCATION], ["Lui parler de sa brique" + ("" if amis_("regis") >= 40 else " · amitié 40"), scene.bind(Chapitre3.QUAI_BRIQUE, "quai", 1), amis_("regis") < 40]]
+	if m == "orchestre":
+		if q == "lila" and not P.f.has("micro"): return [["Lui confier le micro", scene.bind(Chapitre3.MICRO, "micro", 1), false]]
+		if q == "basile" and not P.f.has("orchestre"): return [["Lui demander un orchestre" + ("" if amis_("basile") >= 25 else " · amitié 25"), scene.bind(Chapitre3.ORCHESTRE, "orchestre", 1), amis_("basile") < 25]]
+		if q == "gus" and not P.f.has("valse"): return [["Lui demander une leçon de valse", scene.bind(Chapitre3.VALSE, "valse", 1), false]]
+	if m == "bal" and not P.f.has("cavalier") and Chapitre3.CAVALIER.has(q): return [["Ouvrir le bal ensemble" + ("" if amis_(q) >= 40 else " · amitié 40"), scene.bind(Chapitre3.CAVALIER[q], "cavalier", q), amis_(q) < 40]]
+	return []
 func apres_sujet(s: String) -> void: vivre(8.); ajouter("social", 10. if s == "compliment" else 20.); ajouter("fun", 8. if s == "blague" else 5.)
 # ---------- missions ----------
 func faits() -> Array:
@@ -278,12 +335,18 @@ func faits() -> Array:
 		"journal": return [P.f.has("journal"), P.f.has("basile")]
 		"lentille": return [P.f.has("eclat"), P.f.has("prisme"), P.f.has("lentille")]
 		"feu": return [P.f.has("montee"), P.f.has("annonce"), P.f.has("feu_ile")]
+		"bateau_nord": return [P.f.has("venu"), P.f.has("reste")]
+		"tarte": return [P.f.has("mirabelles_t"), P.f.has("quetsches_t"), P.f.has("tarte"), P.f.has("servie")]
+		"sacoche": return [P.f.has("canne"), P.f.has("sacoche"), P.f.has("lettres")]
+		"quai": return [P.f.has("quai"), int(P.f.get("deblai", 0)) >= 3]
+		"orchestre": return [P.f.has("micro"), P.f.has("orchestre"), P.f.has("valse"), int(P.f.get("fournees", 0)) >= 3]
+		"bal": return [P.f.has("cavalier"), P.f.has("bal")]
 		"reves": return [not P.job.is_empty() and int(P.job.rang) >= 3, rel().values().filter(func(v: int) -> bool: return v >= 70).size() >= 3, P.argent >= 2000, P.b.decor >= 95., COMP.keys().any(func(c: String) -> bool: return niv(c) >= 5)]
 	return []
 func cible() -> String: # vers qui, ou vers quoi, pointe le repere
 	var c := but_(); return "telephone" if not simule and salon.voisins.has(c) and salon.voisins[c].absent and salon.maison.objets.has("telephone") else c
 func but_() -> String:
-	if Chapitre2.lieu(mission()) == "ile" and not sur_ile() or Chapitre2.lieu(mission()) == "port" and sur_ile(): return "chemin" # la suite est de l'autre cote de l'eau
+	var ou := lieu_de(mission()); if ou == "ile" and not sur_ile() or ou == "port" and sur_ile(): return "chemin" # la suite est de l'autre cote de l'eau
 	match mission():
 		"lettre", "carte": return "boite"
 		"traversee": return "chemin" if P.f.has("bateau") else "gus"
@@ -291,6 +354,17 @@ func but_() -> String:
 		"journal": return "odette" if P.f.has("journal") else "biblio"
 		"lentille": return "quetschier" if not P.f.has("eclat") else ("gus" if P.f.has("prisme") else "regis")
 		"feu": return "lila" if not P.f.has("annonce") else ("phare_ile" if P.f.has("montee") or niv("mecanique") >= 3 else "biblio")
+		"bateau_nord": return "basile" if P.f.has("venu") else "chemin"
+		"tarte":
+			if not P.f.has("mirabelles_t") and not sur_ile(): return "mirabellier"
+			if not P.f.has("quetsches_t") and sur_ile(): return "quetschier"
+			if not (P.f.has("mirabelles_t") and P.f.has("quetsches_t")): return "chemin"
+			if not P.f.has("tarte"): return "gaziniere" if niv("cuisine") >= 2 else "biblio"
+			return "basile" if salon.visites.present("odette") and not salon.visites.present("basile") else "odette" # l'un puis l'autre
+		"sacoche": return "gus" if not P.f.has("canne") else ("basile" if P.f.has("sacoche") else "chemin")
+		"quai": return "chemin" if P.f.has("quai") else "regis"
+		"orchestre": return "lila" if not P.f.has("micro") else ("basile" if not P.f.has("orchestre") else ("gus" if not P.f.has("valse") else "gaziniere"))
+		"bal": return "chemin" if P.f.has("cavalier") else Chapitre3.CAVALIER.keys().reduce(func(a: String, b: String) -> String: return b if amis_(b) > amis_(a) else a) # le meilleur ami des trois
 		"reprendre": return "douche" if P.f.has("mange") else "frigo"
 		"emploi": return "telephone"
 		"gus": return "gus"
@@ -305,7 +379,7 @@ func avancer_histoire() -> void:
 	var f := faits(); if f.is_empty() or f.has(false): return
 	var m: Dictionary = MISSIONS[P.m]; P.m += 1; son("mission", -8.); journal.append([m.id, P.t]); toast("Mission accomplie : %s" % m.titre, true)
 	if m.has("prime"): gagner(m.prime, "Récompense")
-	var neufs := Meubles.nouveautes(P.m); if not neufs.is_empty(): toast("Nouveau dans Aménager, rayon « Trésors de l’île » : %s." % ", ".join(neufs.map(func(k: String) -> String: return Meubles.C[k][0])), true)
+	var neufs := Meubles.nouveautes(P.m); if not neufs.is_empty(): toast("Nouveau dans Aménager, rayon « %s » : " % Meubles.C[neufs[0]][5] + "%s." % ", ".join(neufs.map(func(k: String) -> String: return Meubles.C[k][0])), true)
 	if m.has("fin"): recit(m.fin)
 	if m.id == "antenne": recit(Histoire.EPILOGUE[P.f.fin]); if not simule: salon.inviter("odette")
 	if m.id == "reves" and not simule and salon.voisins.has("odette"): salon.visites.partir("odette")
@@ -462,7 +536,7 @@ func suite_recit() -> void:
 		if salon.sons: salon.sons.taire()
 		recit_ouvert = false; voile.visible = false; salon.scene_ = ""; var f := apres; apres = Callable(); if f.is_valid(): f.call(); avancer_histoire(); sauver()
 		return
-	var p: Array = pages.pop_front(); salon.scene_ = p[2] if p.size() > 2 else ""; voile.color.a = 0. if salon.scene_ != "" else .45; rn.text = p[0]; rn.visible = p[0] != ""; rt.text = p[1]; son("page", -14.); var qui: String = {"Toi": "moi", "Gus": "gus", "Lila": "lila", "Régis Vautour": "regis", "Odette": "odette"}.get(p[0], ""); if salon.sons: salon.sons.taire()
+	var p: Array = pages.pop_front(); salon.scene_ = p[2] if p.size() > 2 else ""; voile.color.a = 0. if salon.scene_ != "" else .45; rn.text = p[0]; rn.visible = p[0] != ""; rt.text = p[1]; son("page", -14.); var qui: String = {"Toi": "moi", "Gus": "gus", "Lila": "lila", "Régis Vautour": "regis", "Odette": "odette", "Basile": "basile"}.get(p[0], ""); if salon.sons: salon.sons.taire()
 	if qui == "" and salon.duree_voix("odette", p[1]) > 0.: qui = "odette" # sa lettre, sa voix a la radio
 	if qui != "": salon.voix(qui, p[1])
 func maj_file() -> void:
@@ -505,11 +579,11 @@ func afficher() -> void:
 		var f := faits(); titre.text = MISSIONS[P.m].titre; var t := ""
 		for i in f.size(): t += ("\n" if i > 0 else "") + ("✓ " if f[i] else "• ") + MISSIONS[P.m].buts[i]
 		buts.text = t + salon.visites.indice() + ("" if mission() != "taxe" or not P.f.has("echeance") else "\nReste : %d jours, %d ƒ" % [ceili((P.f.echeance - P.t) / 1440.), P.f.du])
-	else: titre.text = "Les deux phares"; buts.text = "Deux maisons, deux lumières, et un bateau entre les deux. Profite."
+	else: titre.text = "Un samedi sur le quai"; buts.text = "Deux maisons, deux phares, et un bal tous les samedis soir. Profite."
 	metier.text = "Sans emploi" if P.job.is_empty() else METIERS[P.job.id].rangs[int(P.job.rang)]; metier.tooltip_text = "" if P.job.is_empty() else METIERS[P.job.id].nom; perf.visible = not P.job.is_empty(); if perf.visible: perf.value = P.job.perf; perf.tooltip_text = "Performance au travail : %d sur 100" % P.job.perf
 	etat.text = "Cherche une offre au téléphone" if P.job.is_empty() else "%s, %d à %d h" % [METIERS[P.job.id].nom, METIERS[P.job.id].h[0], METIERS[P.job.id].h[1]]
 	for k: String in niveaux: niveaux[k][0].text = str(niv(k)); (niveaux[k][1] as Control).tooltip_text = "%s : niveau %d sur 5" % [COMP[k], niv(k)]
-	var c := cible(); if c != "" and not salon.voisins.has(c) and not salon.maison.objets.has(c): buts.text += "\nIl te manque : %s (Aménager)" % {telephone = "un téléphone", frigo = "un frigo", douche = "une douche", biblio = "une bibliothèque"}.get(c, c); c = ""
+	var c := cible(); if c != "" and not salon.voisins.has(c) and not salon.maison.objets.has(c): buts.text += "\nIl te manque : %s (Aménager)" % {telephone = "un téléphone", frigo = "un frigo", douche = "une douche", biblio = "une bibliothèque", gaziniere = "une gazinière"}.get(c, c); c = ""
 	repere.visible = c != "" and not ch and not recit_ouvert and not salon.fige; if not repere.visible: return
 	var q: Vector3
 	if salon.voisins.has(c): var w: Voisin = salon.voisins[c]; q = w.tete() + Vector3(0, .1, 0); repere.visible = w.visible and not w.dehors()

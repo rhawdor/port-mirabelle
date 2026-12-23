@@ -2,6 +2,8 @@ class_name Voisin extends Humain
 # Un voisin : apparence faite avec l'editeur, caractere, et petite vie autonome dans la piece
 const LK := "nose-scale-horiz-decr|nose-scale-horiz-incr"; const LJ := "head-fat-decr|head-fat-incr"; const LM := "chin-width-decr|chin-width-incr"; const LP := "nose-scale-depth-decr|nose-scale-depth-incr"; const LS := "eyebrows-angle-down|eyebrows-angle-up"; const LY := "r-eye-scale-decr,l-eye-scale-decr|r-eye-scale-incr,l-eye-scale-incr"; const LB := "nose-hump-decr|nose-hump-incr"; const LV := "mouth-lowerlip-volume-decr,mouth-upperlip-volume-decr|mouth-lowerlip-volume-incr,mouth-upperlip-volume-incr"; const LC := "torso-vshape-decr|torso-vshape-incr"; const LO := "r-cheek-bones-decr,l-cheek-bones-decr|r-cheek-bones-incr,l-cheek-bones-incr"
 const QUI := {
+	basile = {nom = "Basile", role = "Gardien de phare, répare les radios", gouts = {musique = 1.3, bricolage = 1.5, ragots = .5, blague = 1.1}, humeur = {sourire = .4}, depart = Vector3(2.2, 0, 4.4),
+		p = {genre = 1., age = .93, muscle = .42, poids = .32, taille = .6, cheveux = "short01", c_cheveux = "#e9e6df", tenue = "male_casualsuit03", c_tenue = "#22385a", c_bas = "#5a5348", chaussures = "shoes01", yeux = "#3f6f8c", sourcils = "eyebrow005", teint = .06, traits = {LK: -.1, LJ: -.35, LP: .35, LB: .25, LS: .35, LY: .15, LO: .2}}},
 	odette = {nom = "Odette", role = "Grand-tante, gardienne de phare", gouts = {bricolage = 1.4, blague = 1.4, compliment = .8}, humeur = {sourire = .75}, depart = Vector3(1.6, 0, 4.2),
 		p = {genre = 0., age = .92, muscle = .5, poids = .5, taille = .36, cheveux = "ponytail01", c_cheveux = "#e2ded6", tenue = "male_casualsuit05", c_tenue = "#c8962e", c_bas = "#3c4a5c", chaussures = "shoes05", yeux = "#4a6478", sourcils = "eyebrow010", teint = .05, traits = {LK: .1, LJ: .3, LY: .3, LS: .3}}},
 	gus = {nom = "Gus", role = "Voisin, bricole et ronchonne", gouts = {bricolage = 1.8, ragots = -1., blague = .6, musique = .4}, humeur = {sourire = .25}, depart = Vector3(-2.3, 0, .1),
@@ -17,7 +19,7 @@ func fabriquer(qui: String, s: Node3D) -> void:
 	for k: String in d.p: p[k] = Color(d.p[k]) if k in ["c_cheveux", "c_tenue", "c_bas", "yeux"] else d.p[k]
 	construire(); position = d.depart; humeur = d.humeur.duplicate(); attente = randf_range(5, 11); t = randf() * 5
 	if id == "lila": rotation.y = PI + .5; face = rotation.y; casque()
-	elif id == "odette": rotation.y = PI; face = PI
+	elif id in ["odette", "basile"]: rotation.y = PI; face = PI
 	else: rotation.y = -2.1; face = rotation.y
 func poser_assis() -> void:
 	if salon.siege_voisin().is_empty(): return

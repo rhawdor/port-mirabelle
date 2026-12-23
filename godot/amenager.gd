@@ -46,7 +46,7 @@ func aller_rayon(r: String) -> void: lacher(); rayon = r; outil = {}; choisi = {
 func remplir() -> void:
 	for c: Node in ligne.get_children() + onglets.get_children(): c.get_parent().remove_child(c); c.queue_free()
 	for r: String in Meubles.RAYONS + ["Améliorations"] + CONSTRUIRE:
-		if r == "Trésors de l’île" and partie.P.m < Partie.CH2: continue # rien ne l'annonce avant le chapitre deux
+		if r == "Trésors de l’île" and partie.P.m < Partie.CH2 or r == "Souvenirs du bal" and partie.P.m < Partie.CH3: continue # rien ne les annonce avant leur chapitre
 		if r == "Salon" or r == "Murs": var l := Style.etiquette("Meubler" if r == "Salon" else "Construire", "Titre", 16); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; onglets.add_child(l)
 		var b := partie.touche(r, aller_rayon.bind(r)); Mobile.laisser_passer(b); b.add_theme_font_size_override("font_size", 14); b.theme_type_variation = "Actif" if r == rayon else ("Travaux" if r in CONSTRUIRE else ""); onglets.add_child(b)
 	var A: int = partie.P.argent

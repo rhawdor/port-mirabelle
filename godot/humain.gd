@@ -260,8 +260,9 @@ func _process(dt: float) -> void:
 		for k in 2:
 			var c: String = "GD"[k]; var s := 1. if k == 0 else -1.; var ph := t * 3.1 + k * 2.1; var T := Vector3(s * (.10 + am * sin(ph * .7)), hau + am * sin(ph) - siege * -bas, av_ + am * cos(ph * 1.3)) * ech; T.y -= 0.
 			if k == 1 and dernier.begins_with("manger"): T = T.lerp(Vector3(-.03, 1.16 if dernier == "manger" else 1.46, .19) * ech, smoothstep(.2, .9, sin(t * 1.7))) # la main va a la bouche
+			if dernier.begins_with("valse"): T = (Vector3(s * .40, 1.27, .26) if (k == 1) == (dernier == "valse") else Vector3(s * .15, 1.30, .37)) * ech # une main tenue, l'autre a l'epaule
 			membre(G, h, rang["bras" + c], rang["avant" + c], rang["main" + c], lieu(rang["main" + c], G, h).lerp(T, kg), Vector3(s * .02, -.05, -.05))
-		var pen := Quaternion(Vector3.RIGHT, (-.22 if dernier in ["cueillir", "laver"] else .26) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
+		var pen := Quaternion(Vector3.RIGHT, (0. if dernier.begins_with("valse") else -.22 if dernier in ["cueillir", "laver"] else .26) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
 	for b: int in G: var pa := sq.get_bone_parent(b); sq.set_bone_pose_rotation(b, G[b] if pa < 0 else (G[pa] as Quaternion).inverse() * G[b])
 	for c in ["G", "D"]: # la torsion du poignet se repartit dans l'avant-bras
 		var l := sq.get_bone_pose_rotation(rang["main" + c]); var ax := sq.get_bone_rest(rang["main" + c]).origin.normalized(); var d := ax * Vector3(l.x, l.y, l.z).dot(ax); var tw := Quaternion(d.x, d.y, d.z, l.w); if tw.length() > .01: sq.set_bone_pose_rotation(rang["tors" + c], Quaternion().slerp(tw.normalized(), .5))

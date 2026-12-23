@@ -20,9 +20,6 @@ const GUS := [["moi", "Deux prismes. Il manque le troisième, et de quoi les ten
 const ANTENNE := [["moi", "Lila, cette nuit, on rallume le phare de l’île. Il faudrait que quelqu’un l’entende. Loin."], ["lila", "Loin comment ?"], ["moi", "Au nord. Un réparateur de radios. Il s’appelle Basile."], ["lila", "Un réparateur de RADIOS ? Alors il écoute. Ils écoutent toujours. Je pousse l’émetteur à fond, et tant pis pour les plombs !"]]
 const FEU := [["", "Cent six marches. La lentille est en place. Odette compte tout bas, puis pose ta main sur la manette."], ["Odette", "Un long, deux courts. Vas-y. C’est à toi de le faire.", "ile"], ["", "La lampe hésite, rougit, puis balaie la mer d’un seul coup, comme si elle n’avait jamais dormi.", "ile"], ["", "En face, à Port-Mirabelle, l’autre phare tourne aussi. Pour la première fois depuis cinquante ans, ils sont deux.", "deux"], ["Lila", "Ici Radio Noyau ! J’ai un appel. Un très vieux monsieur. Il pleure, ou alors c’est la ligne.", "deux"], ["", "« Ici Basile. Un long, deux courts. Bien reçu. Dites à Odette… dites-lui que je prends le premier bateau. »", "deux"], ["Odette", "Eh bien, il a mis le temps ! Il faut que je me recoiffe. Non. Il faut que je fasse une tarte."], ["Toi", "Deux maisons, deux phares, et un bateau qui tousse. Je crois que je vais rester un peu."]]
 const PRIX := 250
-static func lieu(id: String) -> String: # ou se joue cette mission ; vide : partout
-	for m: Dictionary in MISSIONS: if m.id == id: return m.lieu
-	return ""
 static func recits() -> Array: # tout ce qui se lit ou se dit, pour enregistrer les voix
 	var l := [CARTE, TRAVERSEE, JOURNAL, ECLAT, FEU, BATEAU, BASILE, REGIS_ACHAT, REGIS_DON, GUS, ANTENNE]; for m: Dictionary in MISSIONS: l.append(m.get("fin", []))
 	return l
