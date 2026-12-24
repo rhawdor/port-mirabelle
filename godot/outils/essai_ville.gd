@@ -62,6 +62,7 @@ func carte() -> void: # emplois du temps, puis la carte ouverte depuis la maison
 		for j: String in ["0", "1"]: for c: Array in Ville.JOURNEES[q][int(j)]: if c[0] >= c[1] or not Ville.LIEUX.has(c[2]): troue.append([q, c])
 		for m: Array in s.visites.EMPLOI[q]: # pris au travail : on le trouve bien sur son lieu de travail
 			for j: int in m[0]: a_l_heure(j, (m[1] + m[2]) / 2.); if V.ou_est(q) != q: troue.append([q, j, m])
+	verifier("la ville connait chaque voisin", Voisin.QUI.keys().all(func(q: String) -> bool: return Ville.JOURNEES.has(q) and Ville.CADEAU.has(q) and Ville.VERRE.has(q)))
 	verifier("emplois du temps", troue.is_empty(), troue if troue.size() else "")
 	# la carte, depuis la maison
 	a_l_heure(8, 10.5); for q: String in s.voisins: s.visites.rentrer(s.voisins[q])

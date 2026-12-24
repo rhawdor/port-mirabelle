@@ -41,18 +41,20 @@ func parler(q: String, debut: String) -> bool:
 		var c: Array = s.causerie.choix.get_children().filter(func(x: Button) -> bool: return x.text == "Continuer"); if c.is_empty(): break
 		c[0].pressed.emit()
 	s.causerie.fermer(); await images_(2); return true
-func tresors() -> void: # chaque meuble special se pose, se laisse atteindre et sert vraiment
-	verifier("rien avant l’île", Meubles.DEBLOQUE.keys().all(func(k: String) -> bool: return Meubles.bloque(k, Partie.CH2) != "")); verifier("un meuble ordinaire n’est jamais bloque", Meubles.bloque("piano", 0) == "")
-	for id: String in Meubles.DEBLOQUE:
+func du_rayon(r: String) -> Array: return Meubles.DEBLOQUE.keys().filter(func(k: String) -> bool: return Meubles.C[k][5] == r)
+func tresors(l_: Array) -> void: # chaque meuble special se pose, se laisse atteindre et sert vraiment
+	verifier("rien avant l’heure", l_.all(func(k: String) -> bool: return Meubles.bloque(k, Partie.CH2) != "")); verifier("un meuble ordinaire n’est jamais bloque", Meubles.bloque("piano", 0) == "")
+	for id: String in l_:
 		var garde: Array = P.P.meubles.duplicate(true); var mis := false
 		for k in 1500:
 			var p := Vector2(randf_range(-4.9, 9.), randf_range(-5.7, 5.8)).snapped(Vector2(.05, .05)); var r := randi() % 4 * PI / 2; var y := 0.
 			if Meubles.genre(id) == "mur": p = Vector2(7.9, -1.28 + .08); r = 0.; y = 1.6; if k: p.x = 4.2
+			if Meubles.genre(id) == "mur" and not P.sur_ile(): p = Vector2(randf_range(-3.4, 8.4), -2.8)
 			if P.amenager.refus(id, p, r, y) != "": continue
 			P.P.meubles.append({u = 9900, id = id, x = p.x, z = p.y, r = r, y = y} if y > 0. else {u = 9900, id = id, x = p.x, z = p.y, r = r}); P.amenager.installer(); mis = true; break
 		verifier("poser : " + id, mis)
 		var o: String = "m_9900" if s.maison.objets.has("m_9900") else ""; for q: String in s.maison.objets: if s.maison.objets[q].get("type", "") == id and o == "": o = q
-		if mis and Meubles.genre(id) != "mur":
+		if mis and Meubles.genre(id) == "":
 			var l: Array = P.actions(o); verifier("servir : " + id, not l.is_empty() and s.maison.objets.has(o)); if not l.is_empty() and l[0].si == "" and id != "fresnel": await faire(o, l[0].nom)
 		P.P.meubles = garde; P.amenager.installer()
 	P.recit_ouvert = false
@@ -112,8 +114,8 @@ func _ready() -> void:
 	await parler("gus", "Lui confier les morceaux"); await passer(); mission("feu")
 	P.P.comp.mecanique = 300.; verifier("il faut la mecanique 3", P.trouver_action("phare_ile", "Monter la lentille").si != ""); P.P.comp.mecanique = 600.; await faire("phare_ile", "Monter la lentille"); verifier("on ne rallume pas sans Lila", P.trouver_action("phare_ile", "Allumer le phare").si != "")
 	await parler("lila", "Lui demander d’ouvrir"); P.P.t = floorf(P.P.t / 1440.) * 1440. + 12. * 60.; verifier("pas en plein jour", P.trouver_action("phare_ile", "Allumer le phare").si != ""); P.P.t += 10. * 60.; s.suivre_heure()
-	await faire("phare_ile", "Allumer le phare"); await passer(); await images_(3); verifier("chapitre fini", P.P.m == Partie.MISSIONS.size() and P.P.f.has("feu_ile"), P.mission()); verifier("le phare tourne", s.phare_ile[1].visible); P.tableau(); verifier("titre final", P.titre.text == "Les deux phares", P.titre.text)
-	verifier("tous les tresors sont en vente a la fin", Meubles.DEBLOQUE.keys().all(func(k: String) -> bool: return Meubles.bloque(k, P.P.m) == "")); await tresors()
+	await faire("phare_ile", "Allumer le phare"); await passer(); await images_(3); verifier("chapitre fini", P.P.m == Partie.CH3 and P.P.f.has("feu_ile"), P.mission()); verifier("le phare tourne", s.phare_ile[1].visible)
+	verifier("tous les tresors sont en vente a la fin", du_rayon("Trésors de l’île").all(func(k: String) -> bool: return Meubles.bloque(k, P.P.m) == "")); await tresors(du_rayon("Trésors de l’île"))
 	P.sauver(); var lu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(s.causerie.fichier())); var q := Partie.new(); q.lire(lu.p); verifier("sauvegarde relue", q.sur_ile() and q.P.m == P.P.m and q.P.ailleurs.meubles.size() == P.P.ailleurs.meubles.size()); q.free()
 	var v := Partie.new(); v.lire({m = 12, argent = 10, t = 900., f = {fin = "loi"}, meubles = [], deco = 1}); verifier("ancienne partie terminee : elle continue au chapitre deux", v.mission() == "carte" and not v.sur_ile() and v.P.ailleurs.is_empty()); v.free()
 	print("RESULTAT : ", "tout passe" if rates == 0 else "%d echec(s)" % rates); get_tree().quit(1 if rates else 0)
@@ -126,7 +128,7 @@ func vues() -> void:
 	P.vit(0); s.fige = true; s.suivre = false; print("pret ", Time.get_ticks_msec())
 	var l: Array = {maison = [["maison", Vector2(1.6, -.4), .5, 13., 15.]], jardin = [["jardin", Vector2(1., 3.4), .72, 10., 15.]], phare = [["phare", Vector2(-1., -3.), .75, 15.9, 15.]], deux = [["ile", null, 0., 0., 22.], ["deux", null, 0., 0., 22.]], port = [["port", Vector2(2.4, 1.), .72, 13., 15.]], ponton = [["ponton", null, 0., 0., 17.]], veranda = [["veranda", Vector2(-.2, -4.6), .3, 9., 15.], ["maison", Vector2(2., -1.), .5, 16.5, 15.]], tresors = [["tresors", Vector2(4.6, 3.2), .1, 8.5, 15.], ["tresors_2", Vector2(7.8, 3.2), .1, 8., 15.]], bains = [["sabot", Vector2(6., 1.6), .5, 5.5, 15.], ["bain", Vector2(6., 4.), .5, 6., 15.], ["hamac", Vector2(8.5, 3.6), .5, 5.5, 15.]], rayon = [["rayon", Vector2(2., -1.), .5, 16., 15.]], large = [["large", Vector2(12., 7.), -.9, 15., 15.]]}[v]
 	if v == "tresors": # toute la collection alignee dans le jardin
-		var k := 0; for id: String in Meubles.DEBLOQUE: P.P.meubles.append({u = 9900 + k, id = id, x = 3.6 + (k % 4) * 1.75, z = 1.5 + (k / 4) * 1.75, r = 0.}.merged({y = 1.4} if id == "barometre" else {})); k += 1
+		var k := 0; for id: String in du_rayon("Trésors de l’île"): P.P.meubles.append({u = 9900 + k, id = id, x = 3.6 + (k % 4) * 1.75, z = 1.5 + (k / 4) * 1.75, r = 0.}.merged({y = 1.4} if id == "barometre" else {})); k += 1
 		P.P.maison.murs = P.P.maison.murs.filter(func(w: Dictionary) -> bool: return maxf(w.a[1], w.b[1]) < 1.4); s.plan.construire(); P.amenager.installer()
 	if v == "bains": # quelqu'un s'en sert
 		P.P.meubles = P.P.meubles.filter(func(m: Dictionary) -> bool: return Meubles.genre(m.id) == "mur") + [{u = 9901, id = "sabot", x = 6., z = 1.6, r = 0.}, {u = 9902, id = "bain", x = 6., z = 4., r = 0.}, {u = 9903, id = "hamac", x = 8.5, z = 3.6, r = 0.}]

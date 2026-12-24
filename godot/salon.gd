@@ -61,6 +61,7 @@ func _ready() -> void:
 	if "--pmesure" in OS.get_cmdline_user_args(): add_child((load("res://outils/mesure.gd") as GDScript).new())
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
+	if "--pchapitre3" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai3"): var e3: Node = (load("res://outils/essai_chapitre3.gd") as GDScript).new(); e3.name = "Essai3"; get_tree().root.add_child.call_deferred(e3)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
 
 func lumiere() -> void:
@@ -150,7 +151,7 @@ func inviter(k: String) -> void: # un nouveau voisin entre dans la partie
 func perso() -> void: joueur = Humain.new(); joueur.p = Humain.relire(Createur.chemin()); Humain.precharger([joueur.p] + Voisin.QUI.values().map(func(q: Dictionary) -> Dictionary: var d := Humain.defaut(); d.merge(q.p, true); return d)); add_child(joueur); joueur.construire(); joueur.siege = SIEGE; joueur.position = Vector3(.95, 0, .55); joueur.rotation.y = .5
 func peupler() -> void:
 	partie.salon = self; partie.actif = not fige; causerie.salon = self; add_child(causerie); if photo != "": causerie.visible = false
-	for k: String in Voisin.QUI: if k != "odette" or causerie.S.get("p", partie.P).get("f", {}).has("fin"): var v := Voisin.new(); voisins[k] = v; add_child(v); v.fabriquer(k, self)
+	for k: String in Voisin.QUI: if causerie.S.get("p", partie.P).get("f", {}).has({odette = "fin", basile = "venu"}.get(k, "")) or k not in ["odette", "basile"]: var v := Voisin.new(); voisins[k] = v; add_child(v); v.fabriquer(k, self)
 func gens(sauf: Node3D) -> Array[Vector2]: # ou sont les autres
 	var o: Array[Vector2] = []; if joueur != sauf: o.append(Vector2(joueur.position.x, joueur.position.z))
 	for v: Voisin in voisins.values(): if v != sauf: o.append(v.ici())
@@ -285,8 +286,12 @@ func _process(dt: float) -> void:
 	deplacer_camera(dr); faisceau.visible = partie.P.f.has("coffret") and (jourv < .6 or scene_ != ""); faisceau.rotation.y += dr * .75; if not phare_ile.is_empty(): phare_ile[1].visible = partie.P.f.has("feu_ile") and (jourv < .6 or scene_ != "") or scene_ in ["ile", "deux"] and partie.rn.text != "Odette"; phare_ile[1].rotation.y -= dr * .6
 	if feu_: (feu_.get_child(2) as OmniLight3D).light_energy = randf_range(.6, 1.3)
 	if partie.actif and not fige: visites.suivre()
-	for w: Voisin in voisins.values(): if not fige: w.vie(dt)
+	if (scene_ == "bal") != (bal_ != null): # la nuit du bal, tout le monde est sur le quai
+		if bal_: bal_.ranger(); bal_ = null
+		else: bal_ = Bal.new(); add_child(bal_); bal_.dresser(self)
+	for w: Voisin in voisins.values(): if not fige and bal_ == null: w.vie(dt)
 	if partie.actif: suivre_heure()
+	if bal_: cadrer(1.); return
 	partie.etapes.suivre_main()
 	if partie.occupe():
 		if not partie.travaille(): joueur.humeur = {cligne = 1.} if partie.act.a.pose == "couche" else mine()
@@ -343,7 +348,8 @@ var duo := false; var foyer_avant := Vector2.ZERO; var suivre_avant := false
 func cadrer_duo(p: Vector2, w: Voisin) -> void: # la camera se met de profil, du cote le plus proche
 	if not duo: duo = true; foyer_avant = foyer; suivre_avant = suivre; suivre = false; bouge = false; foyer = (p + w.ici()) / 2; var a := atan2(w.position.x - p.x, w.position.z - p.y) + PI / 2; azV = az + wrapf(a - az, -PI, PI) if absf(wrapf(a - az, -PI, PI)) < PI / 2 else az + wrapf(a + PI - az, -PI, PI); distV = 4.3
 var scene_ := "" # vue fixe pendant un recit
-const PLANS := {phare = [Vector3(-79, 3.5, -212), Vector3(-97, 6.5, -260), 34.], ile = [Vector3(9., 3.2, 15.), Vector3(-9.5, 7.4, -13.), 38.], ponton = [Vector3(27., 4.2, 17.), Vector3(4., 1.6, 0.), 36.], deux = [Vector3(3., 11., 14.), Vector3(-22., 10.5, -50.), 40.]}
+const PLANS := {phare = [Vector3(-79, 3.5, -212), Vector3(-97, 6.5, -260), 34.], ile = [Vector3(9., 3.2, 15.), Vector3(-9.5, 7.4, -13.), 38.], ponton = [Vector3(27., 4.2, 17.), Vector3(4., 1.6, 0.), 36.], deux = [Vector3(3., 11., 14.), Vector3(-22., 10.5, -50.), 40.], bal = [Vector3(-9., .1, -111.5), Vector3(-8.2, -.9, -122.), 46.]}
+var bal_: Bal
 var phare_: Node3D; var faisceau: Node3D
 func cadrer(k: float) -> void:
 	if scene_ != "": var q: Array = PLANS[scene_]; cam.look_at_from_position(q[0], q[1]); cam.fov = q[2]; return

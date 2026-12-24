@@ -13,12 +13,13 @@ const JOURNEES := { # [de, a, ou] : en semaine, puis le week-end
 	gus = [[[8., 12., "gus"], [12., 14., "bistrot"], [14., 18., "gus"], [18., 21., "place"]], [[9., 12., "place"], [12., 14., "bistrot"], [14., 20., "gus"]]],
 	lila = [[[9., 12., "place"], [12., 16., "lila"], [16., 17., "place"], [17., 20., "lila"], [20., 22.5, "bistrot"]], [[10., 12., "place"], [12., 14., "bistrot"], [14., 20., "lila"], [20., 22.5, "bistrot"]]],
 	regis = [[[9., 12., "regis"], [12., 14., "bistrot"], [14., 17., "regis"], [17., 19., "place"], [19., 22., "bistrot"]], [[10., 12., "place"], [14., 18., "regis"], [19., 22., "bistrot"]]],
-	odette = [[[10., 12., "place"], [15., 18., "place"]], [[12., 14., "bistrot"], [15., 18., "place"]]]}
+	odette = [[[10., 12., "place"], [15., 18., "place"]], [[12., 14., "bistrot"], [15., 18., "place"]]],
+	basile = [[[10., 12., "place"], [18., 20., "bistrot"]], [[12., 14., "bistrot"], [15., 17., "place"]]]}
 const PLATS := ["Plat du jour : moules au cidre", "Plat du jour : soupe de roche", "Plat du jour : gratin de la digue", "Plat du jour : lapin aux mirabelles", "Plat du jour : fritures du port", "Plat du jour : cotriade", "Plat du jour : rôti du dimanche"]
 const CADEAU := { # quand on offre un pot de confiture
-	gus = ["De la mirabelle ? … Pose ça là. Non, plus près.", 9], lila = ["Oh ! Je vais en parler à l’antenne. Mes deux auditeurs vont pleurer.", 9], regis = ["Un cadeau. Sans contrat. Je ne sais pas où signer.", 7], odette = ["C’est ma recette. Tu as payé pour ma recette. Je suis très fière.", 8]}
+	gus = ["De la mirabelle ? … Pose ça là. Non, plus près.", 9], lila = ["Oh ! Je vais en parler à l’antenne. Mes deux auditeurs vont pleurer.", 9], regis = ["Un cadeau. Sans contrat. Je ne sais pas où signer.", 7], odette = ["C’est ma recette. Tu as payé pour ma recette. Je suis très fière.", 8], basile = ["De la confiture. Bien reçu. Très bien reçu. À vous.", 9]}
 const VERRE := {
-	gus = "Bon. Un petit. Et on ne trinque pas à la santé, on trinque au beau temps.", lila = "Un diabolo mirabelle ! Tu connais mes faiblesses.", regis = "Vous m’invitez ? D’habitude, on m’envoie la facture.", odette = "Volontiers. J’ai trois semaines de soif à rattraper."}
+	gus = "Bon. Un petit. Et on ne trinque pas à la santé, on trinque au beau temps.", lila = "Un diabolo mirabelle ! Tu connais mes faiblesses.", regis = "Vous m’invitez ? D’habitude, on m’envoie la facture.", odette = "Volontiers. J’ai trois semaines de soif à rattraper.", basile = "Affirmatif. Un petit verre, et je vous écoute. À vous."}
 const CAFE := {
 	gus = "Il est de ce matin. Ou d’hier. Il tient chaud, c’est ce qu’on lui demande.", lila = "Attention à la table de mixage. La dernière tasse a eu droit à sa minute d’antenne.", regis = "Machine italienne, tasse suisse, sucre en supplément. Je plaisante. Pour cette fois."}
 const ANNONCES := ["« Perdu : une boule de pétanque. Elle répond au nom de Ginette. »", "« Cherche auditeurs. Radio Noyau, 98.7. Urgent. »", "« Le groupe Vautour recrute des gens enthousiastes. » Quelqu’un a barré « enthousiastes ».", "« Concours de tartes dimanche. Odette n’a pas le droit de participer. » Signé : tout le monde.", "« Vends échelle, peu servi, tombé une fois. »"]

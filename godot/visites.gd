@@ -6,6 +6,7 @@ const EMPLOI := { # [jours, de, a, motif] : pris a ces heures-la
 	gus = [[[0, 1, 2, 3, 4], 8., 12., "Gus est à l’atelier jusqu’à midi."]],
 	lila = [[[0, 1, 2, 3, 4, 5, 6], 17., 20., "Lila est à l’antenne jusqu’à 20 h."]],
 	regis = [[[0, 1, 2, 3, 4], 9., 12., "Régis est en réunion jusqu’à midi."], [[0, 1, 2, 3, 4], 14., 17., "Régis est en réunion jusqu’à 17 h."]],
+	basile = [[[0, 1, 2, 3, 4], 14., 17., "Basile soude jusqu’à 17 h. On ne dérange pas quelqu’un qui soude."]],
 	odette = []}
 const CAFE := [2, 5, 6] # Odette passe prendre le cafe : mercredi, samedi, dimanche
 const ELLE := ["lila", "odette"]
@@ -45,6 +46,8 @@ func rentrer(w: Voisin) -> void: # de retour chez soi
 func partir(id: String) -> void: if not partie.en_ville() and e(id).ou in ["ici", "vient", "porte"]: e(id).ou = "part"; e(id).fin = t(); salon.voisins[id].arreter()
 # ---------- quand peuvent-ils venir ? ----------
 func loin(id: String) -> bool: return id == "odette" and not partie.sur_ile() and partie.P.m >= Partie.CH2 and not partie.P.f.has("feu_ile") # partie sur son ile
+func insulaire(id: String) -> bool: return id == ("basile" if partie.P.f.has("bal") else "odette") # qui garde le phare de l'ile, et passe donc a pied
+func present(id: String) -> bool: return e(id).ou in ["ici", "porte", "vient"]
 func pris(id: String) -> String:
 	for q: Array in EMPLOI[id]: if partie.jourN() % 7 in q[0] and partie.heure() >= q[1] and partie.heure() < q[2]: return q[3]
 	return ""
@@ -70,7 +73,7 @@ func inviter(id: String) -> void:
 	if besoin() != id and pris(id) != "": partie.toast(pris(id)); noter(id, "occupe"); return
 	if not accord(id): e(id).revoir = t() + 120.; partie.toast("%s ne peut pas venir pour l’instant." % nom(id)); noter(id, "decline"); return
 	var d := randf_range(TRAJET[0], TRAJET[1]); e(id).merge({ou = "vient", motif = "invite", fin = t() + d}, true); if salon.voisins[id].absent: attendre_dehors(id)
-	noter(id, "invite"); partie.toast(("%s saute dans le bateau : une petite demi-heure." if partie.sur_ile() and id != "odette" else "%s arrive dans une demi-heure environ.") % nom(id), true)
+	noter(id, "invite"); partie.toast(("%s saute dans le bateau : une petite demi-heure." if partie.sur_ile() and not insulaire(id) else "%s arrive dans une demi-heure environ.") % nom(id), true)
 func attendre_dehors(id: String) -> void: salon.voisins[id].position = Vector3(60, 0, 60 + 3 * Voisin.QUI.keys().find(id))
 func boutons(id: String) -> Array: # ajoutes a la conversation
 	if partie.en_ville(): return partie.ville.boutons(id)
@@ -119,7 +122,7 @@ func suivre() -> void: # a chaque image : qui part, qui vient
 			partie.toast("%s a sonné, puis a continué sa route." % nom(id)); noter(id, "sans reponse"); partir(id)
 			if e(id).motif == "histoire": V.histoire = T + 1440.
 	if T >= V.passant:
-		V.passant = T + randf_range(90., 200.); var l: Array = parmi([""]).filter(func(k: String) -> bool: return pris(k) == "" and not loin(k) and (k == "odette" or not partie.sur_ile())); var b := besoin() # sur l'ile, seule Odette passe a pied
+		V.passant = T + randf_range(90., 200.); var l: Array = parmi([""]).filter(func(k: String) -> bool: return pris(k) == "" and not loin(k) and (insulaire(k) or not partie.sur_ile())); var b := besoin() # sur l'ile, seul son gardien passe a pied
 		if h >= 8. and h < 21. and l.size() > 0 and parmi(["passe"]).is_empty(): var id: String = b if b in l and randf() < .6 else l.pick_random(); e(id).ou = "passe"; noter(id, "passe"); var w: Voisin = salon.voisins[id]; var s := randi() % 2; e(id).bout = BOUTS[1 - s]; w.absent = false; w.visible = true; w.position = Vector3(BOUTS[s], 0, RUE); w.rotation.y = PI / 2 if s == 0 else -PI / 2; w.chemin.clear()
 	var accueille: bool = not indisponible() and salon.causerie.v == null and parmi(["ici", "vient", "porte"]).is_empty() and partie.feu.is_empty(); var b := besoin()
 	if b == "": V.histoire = -1.

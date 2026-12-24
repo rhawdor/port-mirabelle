@@ -141,7 +141,7 @@ def mer():
 # ---------- voix en charabia : source vocale puis trois resonances ----------
 VOY = {'a': (750, 1250, 2500), 'e': (480, 1850, 2550), 'i': (300, 2250, 3000), 'o': (460, 850, 2450), 'u': (320, 780, 2250), 'n': (560, 1450, 2450)}
 SYL = ['ma', 'bo', 'li', 'tu', 'pe', 'na', 'go', 'vi', 'da', 'zu', 'fo', 'ke', 'ra', 'plo', 'chi', 'mon']
-VOIX = {'gus': (96, .92, .10), 'regis': (122, .97, .02), 'homme': (116, 1., .05), 'odette': (182, 1.1, .16), 'lila': (218, 1.17, .04), 'femme': (196, 1.14, .04)}
+VOIX = {'gus': (96, .92, .10), 'regis': (122, .97, .02), 'homme': (116, 1., .05), 'odette': (182, 1.1, .16), 'basile': (108, .95, .12), 'lila': (218, 1.17, .04), 'femme': (196, 1.14, .04)}
 def syllabe(f0, k, n, rauque=.04):
     c = SYL[n]; v = next(x for x in c[1:] if x in 'aeiou'); d = .185; N = int(d * R); src = []; ph = 0; jj = 0
     for i in range(N):

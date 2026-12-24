@@ -254,7 +254,9 @@ const GESTES := {
 	lire_assis = [Vector3(.12, .80, -.06), Vector3(-.3, .5, .8), Vector3(-.75, .4, -.3), Vector3(.6, -1., -.2), .42, .004],
 	manger = [Vector3(.13, .78, -.02), Vector3(-.45, .05, .9), Vector3(-.3, .95, 0.), Vector3(.6, -1., -.2), .4, .004],
 	manger_debout = [Vector3(.12, 1.09, .30), Vector3(-.45, .05, .9), Vector3(-.3, .95, 0.), Vector3(.5, -1., -.3), .4, .004],
-	telephoner = [Vector3(.125, 1.47, .085), Vector3(-.12, 1., -.2), Vector3(-1., 0., -.1), Vector3(.7, -1., .3), 1.0, .004]}
+	telephoner = [Vector3(.125, 1.47, .085), Vector3(-.12, 1., -.2), Vector3(-1., 0., -.1), Vector3(.7, -1., .3), 1.0, .004],
+	valse = [Vector3(.15, 1.30, .37), Vector3(-.1, .1, 1.), Vector3(-.1, -1., .1), Vector3(.7, -.8, -.2), .3, 0.],
+	valse_2 = [Vector3(.15, 1.30, .37), Vector3(-.1, .1, 1.), Vector3(-.1, -1., .1), Vector3(.7, -.8, -.2), .3, 0.]}
 static var rangs := {} # nom d'os -> rang dans MH.os
 func gesticuler(G: Dictionary, h: Vector3, ech: float) -> void: # le poignet vise un point ; la main garde une orientation plausible au lieu de pendre ; les doigts se plient
 	if rangs.is_empty(): for k in MH.os.size(): rangs[MH.os[k]] = k
@@ -264,6 +266,7 @@ func gesticuler(G: Dictionary, h: Vector3, ech: float) -> void: # le poignet vis
 		var c: String = "GD"[k]; var mi := Vector3(1. if k == 0 else -1., 1, 1); var ph := t * 3.1 + k * 2.1; var am: float = g[5]; var T: Vector3 = g[0]; var dir: Vector3 = g[1]; var pau: Vector3 = g[2]; var pli: float = g[4]
 		T += Vector3(sin(ph * .7), sin(ph), cos(ph * 1.3)) * am
 		if dernier == "cueillir": var u := smoothstep(-.4, .6, sin(t * 1.5 + k * PI)); T = Vector3(.15, 1.16, .30).lerp(T, u); dir = Vector3(-.3, .25, .9).lerp(dir, u); pau = Vector3(-.4, .9, 0).lerp(pau, u); pli = lerpf(.7, pli, u) # une main cueille, l'autre recueille
+		if dernier.begins_with("valse") and (k == 1) == (dernier == "valse"): T = Vector3(.40, 1.27, .26); dir = Vector3(.45, .6, .65); pau = Vector3(-.5, -.3, .8); pli = .45 # une main tenue, l'autre a l'epaule
 		if k == 1 and dernier.begins_with("manger"): # la fourchette va a la bouche
 			var u := smoothstep(.2, .9, sin(t * 1.7)); T = (T + Vector3(.02, .06, 0)).lerp(lieu(rang.tete, G, h) / ech * mi - Vector3(0, siege * bas / ech, 0) + Vector3(.07, .0, .17), u); dir = Vector3(-.45, -.25, .85).lerp(Vector3(-.9, .35, -.1), u); pau = Vector3(-.5, -.8, 0).lerp(Vector3(-.1, -.3, -1.), u); pli = 1.1
 		T = T * mi * ech; T.y += siege * bas; dir = (dir * mi).normalized(); pau = (pau * mi).normalized(); var bm: int = rang["main" + c]; var avant_: Quaternion = G[bm]
@@ -275,7 +278,7 @@ func gesticuler(G: Dictionary, h: Vector3, ech: float) -> void: # le poignet vis
 				if d == 1: G[o] = suit * G[o]; continue
 				var a: float = pli * [.5, 1.35, 1.9][n - 1] * (1. + .07 * (d - 3)); if dernier == "taper" and n == 1: a += .22 * maxf(0., sin(t * 13. + d * 2.3 + k * 1.7))
 				G[o] = (suit * G[o]).slerp((Quaternion(axe, a) * b * ref[rangs[nom]].inverse()).normalized(), kg)
-	var pen := Quaternion(Vector3.RIGHT, {cueillir = -.24, laver = .12, telephoner = .0}.get(dernier, .24) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
+	var pen := Quaternion(Vector3.RIGHT, {cueillir = -.24, laver = .12, telephoner = .0, valse = .0, valse_2 = .0}.get(dernier, .24) * kg); for n in ["cou", "tete"]: G[rang[n]] = pen * G[rang[n]]
 static func duree(c: String) -> float: return MH.clips[CLIPS[c]][2]
 var geste := ""; var kg := 0.; var siege := 0.0; var bas := 0.0; const UNE := ["assoir", "lever"]
 func lire(c: String, u: float) -> Array:

@@ -1,6 +1,6 @@
 extends SceneTree
 # Recense tout ce qui se dit dans le jeu : -s res://outils/repliques.gd -- fichier.json (les lignes ecrites dans partie.gd sont lues par voix.py)
-const NOMS := {"Toi": "moi", "Gus": "gus", "Lila": "lila", "Régis Vautour": "regis", "Odette": "odette"}
+const NOMS := {"Toi": "moi", "Gus": "gus", "Lila": "lila", "Régis Vautour": "regis", "Odette": "odette", "Basile": "basile"}
 var o := []
 func note(q: String, t: String) -> void: if not [q, t] in o: o.append([q, t])
 func choix(id: String, l: Array) -> void: for c: Array in l: note("moi", c[0]); note(id, c[2])
@@ -16,8 +16,8 @@ func _init() -> void:
 		for l: Array in Dialogues.ACCUEIL[id]: for t: String in l: note(id, t)
 		for t: String in Dialogues.ADIEU[id] + Dialogues.FINI[id]: note(id, t)
 		for t: String in Dialogues.NOTE.get(id, {}).values(): note(id, t)
-		pages(Causerie.ENTREE[id], id); pages(Causerie.SECRET[id][1], id); note(id, "Voilà. Tu sais tout ce que je sais." if id != "regis" else "Cette conversation n’a pas eu lieu.")
-	for l: Array in [Partie.LETTRE, Partie.INTRO, Histoire.MESSAGE, Histoire.COFFRET, Histoire.CLE, Histoire.PHARE, Histoire.ANTENNE, Histoire.REGIS_LOI, Histoire.REGIS_AMI, Histoire.EPILOGUE.loi, Histoire.EPILOGUE.ami] + Chapitre2.recits(): pages(l)
+		pages(Causerie.ENTREE[id], id); pages(Causerie.SECRET[id][1], id); note(id, Causerie.CONFIE.get(id, "Voilà. Tu sais tout ce que je sais."))
+	for l: Array in [Partie.LETTRE, Partie.INTRO, Histoire.MESSAGE, Histoire.COFFRET, Histoire.CLE, Histoire.PHARE, Histoire.ANTENNE, Histoire.REGIS_LOI, Histoire.REGIS_AMI, Histoire.EPILOGUE.loi, Histoire.EPILOGUE.ami] + Chapitre2.recits() + Chapitre3.recits(): pages(l)
 	for m: Dictionary in Partie.MISSIONS: pages(m.get("fin", []))
 	for q: String in Ville.CADEAU: note(q, Ville.CADEAU[q][0]); note(q, Ville.VERRE[q]); if Ville.CAFE.has(q): note(q, Ville.CAFE[q]) # ce qu'on se dit en ville
 	for l: String in ["Tiens, c’est pour toi.", "Tenez, c’est pour vous.", "Je t’offre un verre ?", "Je vous offre un verre ?", "Avec plaisir."]: note("moi", l)
