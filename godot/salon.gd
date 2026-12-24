@@ -24,7 +24,7 @@ func tissu(c: Color, rel := 1.0) -> StandardMaterial3D: var m := pbr("toile", c,
 func _ready() -> void:
 	if "--pessai" in OS.get_cmdline_user_args(): DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true) # une fenetre d'essai ne prend ni le clavier ni la souris
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--photo="): photo = a.trim_prefix("--photo=")
-	if "--pgestes" in OS.get_cmdline_user_args(): set_process(false); EssaiGestes.planche(self); return
+	if "--pgestes" in OS.get_cmdline_user_args(): set_process(false); load("res://outils/essai_gestes.gd").call("planche", self); return # charge a la demande : outils/ n'est pas dans les versions mobiles
 	if photo == "" and not FileAccess.file_exists(Createur.chemin()): set_process(false); get_tree().change_scene_to_file.call_deferred("res://createur.tscn"); return # premiere fois : on cree son personnage
 	get_viewport().msaa_3d = Viewport.MSAA_4X; precharger()
 	var verre := uni(Color(.85, .93, .95, .10), .03); verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; verre.metallic_specular = .4
