@@ -28,6 +28,8 @@ Les versions prêtes à jouer sont dans les [Releases](../../releases).
 
 **Mac avec puce Apple** : décompresse `Port-Mirabelle-Mac.zip` et ouvre l'application. Elle n'est pas validée par Apple : si macOS la bloque, va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».
 
+**Android 7 ou plus (64 bits)** : télécharge `Port-Mirabelle.apk` sur le téléphone ou la tablette et ouvre-le. Android demande d'autoriser l'installation depuis ton navigateur ou ton gestionnaire de fichiers.
+
 Si le jeu rame ou s'arrête tout seul : menu, « Qualité graphique », « Légère ».
 
 ## Lancer depuis le code
