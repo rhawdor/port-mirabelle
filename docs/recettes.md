@@ -20,7 +20,7 @@ Un simple figurant : `Galerie.personne("moussa")` dans `Ville.peupler`.
 ## Un meuble
 `Meubles.C` (le format est en tête du fichier), le modèle dans `meubles.gd`, l'usage dans `Partie.meuble`. Meuble rare : `DEBLOQUE`. Essais : `--pmeubles`, `--pchapitre2`.
 
-Version supérieure d’un meuble : `Meubles.GAMME` (meuble de base, niveau, avantage affiché), même `role`, et l’effet dans `Partie.actions` par `gamme(id)`. Comparer avec `Meubles.famille(m.id)`, jamais `m.id == "lit"`.
+Version supérieure d’un meuble : `Meubles.GAMME` (meuble de base, niveau, avantage affiché), même rayon et même `role`, juste après le meuble de base (le catalogue suit cet ordre), et l’effet dans `Partie.actions` par `gamme(id)`. Comparer avec `Meubles.famille(m.id)`, jamais `m.id == "lit"`.
 
 ## Un imprévu
 Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et ses choix dans `histoire()` : `[texte, effet qui rend ce qui s’est passé, raison du refus]`. L’essai `--pvie` joue chaque choix.

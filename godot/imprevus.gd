@@ -1,7 +1,7 @@
 class_name Imprevus extends RefCounted
 # Ce que personne n'avait prevu : tous les deux jours environ, un evenement et un choix a faire
 # Une histoire : [titre, texte, condition, choix] ; un choix : [texte, effet qui rend ce qui s'est passe, raison du refus]
-const RYTHME := [1500., 3000.] # minutes de jeu entre deux
+const RYTHME := [5760., 8640.] # quatre a six jours : plus souvent, ca lasse
 const IDS := ["raton", "nain", "fete", "voleur", "mouette", "colis", "coupure", "concours", "rumeur", "lettre", "vendeur", "touriste"]
 var partie: Partie; var essai := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a != "--mobile"); var en_cours := ""
 var P: Dictionary:
@@ -11,10 +11,10 @@ var R: Relations:
 func _init(p: Partie) -> void: partie = p
 func suivre() -> void: # a chaque image, quand le temps passe
 	if essai or partie.simule: return
-	var I: Dictionary = P.imprevu; if not I.has("prochain"): I.prochain = P.t + randf_range(RYTHME[0], RYTHME[1]); I.vus = {}
+	var I: Dictionary = P.imprevu; if not I.has("prochain"): I.prochain = P.t + randf_range(RYTHME[0], RYTHME[1]); I.get_or_add("vus", {})
 	if P.t < float(I.prochain) or P.m < 3: return
 	I.prochain = P.t + 20.; if not calme(): return
-	var l := IDS.filter(func(k: String) -> bool: return possible(k) and P.t - float(I.vus.get(k, -99999.)) > 14400.) # pas deux fois en dix jours
+	var l := IDS.filter(func(k: String) -> bool: return possible(k) and P.t - float(I.vus.get(k, -99999.)) > 28800.) # pas deux fois en vingt jours
 	if l.is_empty(): return
 	I.prochain = P.t + randf_range(RYTHME[0], RYTHME[1]); lancer(l.pick_random())
 func calme() -> bool: # rien d'autre n'occupe le joueur
@@ -143,8 +143,8 @@ func histoire(k: String) -> Array:
 			["Lui louer le canapé pour la nuit", func() -> String: toucher(50); bien({confort = -22, hygiene = -8}); partie.etapes.salir(2); return "Cinquante florins. Il ronfle en plusieurs langues. Au petit déjeuner, il a trouvé que le musée fermait tôt."]]]
 	return []
 func dispute(a: String, b: String) -> void: # deux voisins se fachent chez toi
-	if essai or not calme(): return
-	montrer_dispute(a, b)
+	var v: Dictionary = P.imprevu.get_or_add("vus", {}); if essai or not calme() or P.t - float(v.get("dispute", -99999.)) < 5760.: return # entre-temps ils se fachent sans arreter le jeu
+	v.dispute = P.t; montrer_dispute(a, b)
 func montrer_dispute(a: String, b: String) -> void:
 	var na := court(a); var nb := court(b); var S := partie.salon; if partie.vitesse != 1: partie.vit(1)
 	var parti := func(pour: String, contre: String) -> String:

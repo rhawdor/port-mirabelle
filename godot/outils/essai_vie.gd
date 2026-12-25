@@ -79,10 +79,10 @@ func _ready() -> void:
 				b.pressed.emit(); var dit: String = P.carte.texte.text; if dit == "" or not P.carte.visible or "%" in dit: verifier("suite de " + k, false, dit)
 				(P.carte.choix.get_child(0) as Button).pressed.emit(); if P.carte.visible: verifier("la carte se ferme", false)
 	for i in 4: P.imprevus.montrer_dispute("gus", "regis"); (P.carte.choix.get_child(i) as Button).pressed.emit(); (P.carte.choix.get_child(0) as Button).pressed.emit(); verifier("dispute, choix %d" % i, not P.carte.visible)
-	P.imprevus.essai = false; P.P.imprevu = {}; P.P.m = 5; P.P.feu = {}; P.recit_ouvert = false; P.P.t = 1440. * 30 + 660.; P.act = {}; s.causerie.fermer(); P.imprevus.suivre(); P.P.imprevu.prochain = 0.; P.imprevus.suivre(); verifier("il en arrive un tout seul", P.carte.visible, P.P.imprevu); P.carte.fermer(); P.imprevus.essai = true
+	P.imprevus.essai = false; P.P.imprevu = {}; P.P.m = 5; P.P.feu = {}; P.recit_ouvert = false; P.P.t = 1440. * 30 + 660.; P.act = {}; s.causerie.fermer(); P.imprevus.suivre(); P.P.imprevu.prochain = 0.; P.imprevus.suivre(); verifier("il en arrive un tout seul", P.carte.visible, P.P.imprevu); verifier("le suivant attend au moins quatre jours", P.P.imprevu.prochain - P.P.t >= 5760.); P.carte.fermer(); P.imprevus.dispute("gus", "regis"); verifier("une dispute a trancher", P.carte.visible); P.carte.fermer(); P.imprevus.dispute("gus", "regis"); verifier("pas deux de suite", not P.carte.visible); P.carte.fermer(); P.imprevus.essai = true
 	P.P.meubles = P.P.meubles.filter(func(m: Dictionary) -> bool: return m.u != 9950); P.P.casse.clear(); P.P.flaques.clear()
 	# --- gammes ---
-	for id: String in Meubles.GAMME: verifier("au catalogue : " + id, Meubles.C.has(id) and Meubles.C.has(Meubles.famille(id)) and Meubles.C[id][1] > Meubles.C[Meubles.famille(id)][1])
+	for id: String in Meubles.GAMME: verifier("au catalogue : " + id, Meubles.C[id][5] == Meubles.C[Meubles.famille(id)][5] and Meubles.C[id][5] in Meubles.RAYONS and Meubles.C.has(id) and Meubles.C.has(Meubles.famille(id)) and Meubles.C[id][1] > Meubles.C[Meubles.famille(id)][1])
 	for m0: Array in [["lit", "Dormir"], ["douche", "Prendre une douche"], ["canape", "Se détendre"]]: await faire(m0[0], m0[1])
 	verifier("lit complet", s.maison.objets.lit.bosse != null and s.maison.objets.lit.plat != null)
 	var base: Array = P.P.meubles.duplicate(true); P.P.argent = 9000
@@ -102,7 +102,7 @@ func vues() -> void:
 		"imprevu": P.imprevus.lancer("raton")
 		"fiche": P.fiche.visible = true
 		"ton": await ouvrir_ton("lila")
-		"catalogue": P.amenager.ouvrir(); P.amenager.aller_rayon("Confort")
+		"catalogue": P.amenager.ouvrir(); P.amenager.aller_rayon(option("rayon") if option("rayon") != "" else "Cuisine")
 		"gammes":
 			P.visible = false; s.fige = true; s.suivre = false; for w: Voisin in s.voisins.values(): w.visible = false
 			P.P.meubles += [{u = 9970, id = "lit_b", x = -3.6, z = 4.3, r = 0.}, {u = 9971, id = "lit_d", x = -1.2, z = 4.3, r = 0.}, {u = 9972, id = "douche_b", x = .8, z = 4., r = 0.}, {u = 9973, id = "douche_d", x = 2., z = 4., r = 0.}, {u = 9974, id = "gaziniere_b", x = 3.2, z = 4., r = 0.}, {u = 9975, id = "gaziniere_d", x = 4.4, z = 4., r = 0.}, {u = 9976, id = "frigo_b", x = 5.6, z = 4., r = 0.}, {u = 9977, id = "tele_b", x = 7., z = 4., r = 0.}, {u = 9978, id = "canape_b", x = 5.4, z = 5.6, r = 0.}]; P.amenager.installer()
