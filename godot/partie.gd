@@ -27,8 +27,8 @@ const DEBUT := [
 	{id = "gus", titre = "Le voisin ronchon", buts = ["Atteindre 35 d’amitié avec Gus", "Lui parler d’Odette"], prime = 120, fin = [["Gus", "Tiens. Elle m’avait confié cette enveloppe pour toi. Dépense pas tout en clous."], ["Régis Vautour", "Pardonnez l’intrusion. Odette me doit 450 florins de « taxe de vue sur mer ». Sans paiement, cette maison devient un parking à trottinettes."], ["Régis Vautour", "Vous avez cinq jours. Avec un peu de charisme, on pourrait presque s’entendre."]]},
 	{id = "taxe", titre = "La taxe Vautour", buts = ["Payer Régis, ou négocier (charisme niveau 2)"], fin = [["", "Vautour s’éloigne en sifflotant. Au village, on commence à parler de toi."], ["", "Lila t’observe du coin de l’œil. Elle ne se confie qu’aux gens qui ont fait leurs preuves ici."]]},
 	{id = "promo", titre = "Faire ses preuves", buts = ["Obtenir une promotion : bon moral au travail et compétence du métier"], prime = 60, fin = [["Lila", "Une promotion ? Alors c’est officiel, tu restes. Tant mieux : la nuit, je capte quelque chose de bizarre."], ["Lila", "Je te raconterai ça chez toi. Mais pas dans ce décor, on dirait une salle d’attente. Arrange un peu la maison !"]]}]
-var salon: Node3D; var P := neuve(); var file: Array[Dictionary] = []; var act := {}; var vitesse := 1; var oisif := 0.; var simule := false; var actif := true; var journal := []; var etapes := Etapes.new(self) # etapes : aller, prendre, s'asseoir, laisser
-static func neuve() -> Dictionary: return {t = 600., m = 0, f = {}, b = {faim = 34., energie = 58., vessie = 38., hygiene = 22., confort = 30., fun = 45., social = 34., decor = 50.}, comp = {cuisine = 0., mecanique = 0., charisme = 0.}, argent = 60, job = {}, facture = {}, jour = 0, casse = {}, flaques = {}, vaisselle = 0, traces = [], main = {}, plat = 0., jeune = 0., pos = [], meubles = Meubles.depart(), maison = Plan.neuf(), deco = 1, mieux = {}, uid = 0, feu = {}, vis = {}, lieu = "port", ailleurs = {}, sortie = {}} # ailleurs : l'autre maison, telle qu'on l'a laissee ; sortie : voir ville.gd
+var salon: Node3D; var P := neuve(); var file: Array[Dictionary] = []; var act := {}; var vitesse := 1; var oisif := 0.; var simule := false; var actif := true; var journal := []; var etapes := Etapes.new(self); var caractere := Caractere.new(self); var relations := Relations.new(self); var imprevus := Imprevus.new(self); var carte := Carte.new() # etapes : aller, prendre, s'asseoir, laisser
+static func neuve() -> Dictionary: return {t = 600., m = 0, f = {}, b = {faim = 34., energie = 58., vessie = 38., hygiene = 22., confort = 30., fun = 45., social = 34., decor = 50.}, comp = {cuisine = 0., mecanique = 0., charisme = 0.}, argent = 60, job = {}, facture = {}, jour = 0, casse = {}, flaques = {}, vaisselle = 0, traces = [], main = {}, plat = 0., jeune = 0., pos = [], meubles = Meubles.depart(), maison = Plan.neuf(), deco = 1, mieux = {}, uid = 0, feu = {}, vis = {}, lieu = "port", ailleurs = {}, sortie = {}, traits = [], liens = {entre = {}, froid = {}, coeur = {}, couple = "", jour = {}}, imprevu = {}} # ailleurs : l'autre maison, telle qu'on l'a laissee ; sortie : voir ville.gd
 func lire(o: Variant) -> void: # une sauvegarde incomplete garde les valeurs de depart
 	if o is Dictionary: for k: String in P: if o.has(k):
 		if P[k] is Dictionary and o[k] is Dictionary: P[k].merge(o[k], true)
@@ -70,7 +70,7 @@ func progres(c: String) -> float: # part du chemin faite vers le niveau suivant
 func humeur() -> float:
 	var s := 0.; var m := 100.; var bas := 0
 	for v: float in P.b.values(): s += v; m = minf(m, v); bas += 1 if v < 20. else 0
-	return clampf(s / 8. * .75 + m * .25 - bas * 4., 0., 100.)
+	return clampf(s / 8. * .75 + m * .25 - bas * 4. + caractere.moral(), 0., 100.)
 func son(n: String, vol := -10.) -> void: if not simule: salon.bruit(n, Vector3.INF, vol)
 var feu: Dictionary:
 	get: return P.feu
@@ -82,10 +82,14 @@ static func lieu_de(id: String) -> String: # ou se joue cette mission ; vide : p
 func occupe() -> bool: return act.get("etat", "") == "faire"
 func travaille() -> bool: return occupe() and act.nom == "Travailler"
 func progresser(c: String, n: float) -> void:
-	var a := niv(c); P.comp[c] += n * (.45 + humeur() / 125.)
+	var a := niv(c); P.comp[c] += n * (.45 + humeur() / 125.) * caractere.talent(c)
 	if niv(c) > a: son("niveau"); toast("%s niveau %d !" % [COMP[c], niv(c)], true)
 # ---------- ce que propose chaque objet ----------
 func A(nom: String, dur: float, b := {}, plus := {}) -> Dictionary: var d := {nom = nom, dur = dur, b = b, pose = "agir", cout = 0, si = ""}; d.merge(plus, true); return d
+func modele(id: String) -> String: # le modele exact de cet objet : une version superieure sert mieux
+	if simule or not is_inside_tree(): return id
+	return salon.maison.objets.get(id, {}).get("type", id)
+func gamme(id: String) -> int: return Meubles.niveau(modele(id))
 func role(id: String) -> String: # a quoi sert un objet, quel que soit son exemplaire
 	if id.begins_with("m_"): for m: Dictionary in P.meubles: if int(m.u) == int(id.substr(2)): return Meubles.role(m.id)
 	return "" if id.begins_with("m_") else id
@@ -112,18 +116,18 @@ func actions(id: String) -> Array:
 			if mission() == "feu" and not P.f.has("montee"): l.append(A("Monter la lentille", 120, {energie = -20, hygiene = -16, fun = 10}, {pose = "absent", comp = ["mecanique", .8], si = "" if niv("mecanique") >= 3 else "mécanique niveau 3", fin = func() -> void: P.f.montee = 1; toast("La lentille est en place. Elle attend la nuit.", true)}))
 			elif mission() == "feu" and not P.f.has("feu_ile"): l.append(A("Allumer le phare", 60, {fun = 40, social = 30}, {pose = "absent", si = "il faut d’abord prévenir Lila" if not P.f.has("annonce") else ("" if heure() >= 21. or heure() < 4. else "la nuit, de 21 h à 4 h"), fin = func() -> void: recit(Chapitre2.FEU, func() -> void: P.f.feu_ile = 1)}))
 			l.append(A("Regarder l’horizon de là-haut", 45, {fun = 30, energie = -8}, {pose = "absent", fin = func() -> void: toast(["Cent six marches. Tu les as toutes senties.", "On voit Port-Mirabelle. Quelqu’un a laissé la cuisine allumée.", "Un cargo passe, très loin. Tu lui fais signe quand même."].pick_random())}))
-		"lit": l = [A("Dormir", 360 if P.mieux.has("literie") else 480, {energie = 104, confort = 60}, {pose = "couche", plein = "energie"}.merged({fin = func() -> void: P.f.nuit_ile = 1} if sur_ile() else {})), A("Faire la sieste", 90, {energie = 35, confort = 25}, {pose = "couche"})]
+		"lit": l = [A("Dormir", [480, 400, 330][gamme(id)] * (.75 if P.mieux.has("literie") else 1.), {energie = 104, confort = [60, 85, 100][gamme(id)], fun = [0, 6, 20][gamme(id)]}, {pose = "couche", plein = "energie"}.merged({fin = func() -> void: P.f.nuit_ile = 1} if sur_ile() else {})), A("Faire la sieste", 90, {energie = 35, confort = 25}, {pose = "couche"})]
 		"biblio": l = [A("Étudier la mécanique", 60, {fun = -5}, {comp = ["mecanique", 1.], pose = "lire", trajet = "lire"}), A("Étudier la cuisine", 60, {fun = -4}, {comp = ["cuisine", 1.], pose = "lire", trajet = "lire"}), A("Lire un roman de gare", 50, {fun = 42}, {pose = "lire", trajet = "lire"})] + ([A("Chercher le journal du gardien", 20, {fun = 8}, {pose = "agir", fin = func() -> void: recit(Chapitre2.JOURNAL, func() -> void: P.f.journal = 1)})] if mission() == "journal" and sur_ile() and not P.f.has("journal") else []) + ([A("Reposer le livre", 2, {}, {pose = "porter", outil = "livre"})] if file_dit("Reposer le livre") else [])
-		"douche": l = [A("Prendre une douche", 25, {hygiene = 110}, {pose = "laver", fin = func() -> void: P.f.douche = 1})]
+		"douche": l = [A("Prendre une douche", [25, 16, 10][gamme(id)], {hygiene = 110, confort = [0, 18, 40][gamme(id)], fun = [0, 0, 14][gamme(id)]}, {pose = "laver", fin = func() -> void: P.f.douche = 1})]
 		"wc": l = [A("Utiliser les toilettes", 7, {vessie = 110}, {pose = "assis"})]
 		"lavabo": l = [A("Se parler avec assurance", 60, {fun = -6}, {comp = ["charisme", 1.], pose = "parler"}), A("Se rafraîchir", 10, {hygiene = 28})]
-		"frigo": l = [A("Grignoter des restes", 15, {faim = 45}, {cout = 6, fin = mange, trajet = "manger", plat = "Restes"})] + ([A("Finir la soupe de Gus", 15, {faim = 60, fun = 5}, {trajet = "manger", plat = "Soupe de Gus", fin = func() -> void: P.f.soupe = P.t + 1080; mange()})] if P.argent < 14 and P.f.get("soupe", 0) <= P.t else [])
-		"gaziniere": l = [] if not feu.is_empty() else [A("Cuisiner un bon plat", 45, {}, {cout = 14, comp = ["cuisine", .8], fin = cuisiner})] + fourneaux()
+		"frigo": l = [A("Grignoter des restes", 15, {faim = [45, 66][gamme(id)]}, {cout = 6, fin = mange, trajet = "manger", plat = "Restes"})] + ([A("Finir la soupe de Gus", 15, {faim = 60, fun = 5}, {trajet = "manger", plat = "Soupe de Gus", fin = func() -> void: P.f.soupe = P.t + 1080; mange()})] if P.argent < 14 and P.f.get("soupe", 0) <= P.t else [])
+		"gaziniere": l = [] if not feu.is_empty() else [A("Cuisiner un bon plat", [45, 32, 22][gamme(id)], {}, {cout = 14, comp = ["cuisine", .8], fin = cuisiner})] + fourneaux()
 		"chaise":
 			l.append(A("S’asseoir un moment", 25, {confort = 35}, {pose = "assis", si = "déjà pris" if not simule and etapes.occupe(id) else ""}))
 		"evier": if not etapes.sales().is_empty(): l = [etapes.tout()]
 		"bureau": l = [A("Écrire un article", 120, {fun = -20, confort = -8, energie = -6}, {comp = ["charisme", .3], pose = "assis", geste = "taper", si = "" if P.f.get("article", 0) <= P.t else "un article par jour", fin = func() -> void: P.f.article = P.t + 1080; gagner(28 + niv("charisme") * 12, "Article vendu")})]
-		"canape": l = [A("Se détendre", 40, {confort = 80, fun = 20, energie = 8}, {pose = "assis"})]
+		"canape": l = [A("Se détendre", [40, 28][gamme(id)], {confort = [80, 100][gamme(id)], fun = [20, 30][gamme(id)], energie = 8}, {pose = "assis"})]
 		"fauteuil": l = [A("S’affaler avec style", 40, {confort = 90, fun = 15, energie = 8}, {pose = "assis", si = "déjà pris" if not simule and etapes.occupe(id) else ""})]
 		"lampe": l = [A("Éteindre les lampes" if not simule and salon.allume else "Allumer les lampes", 1, {}, {fin = func() -> void: if not simule: salon.eclairer(not salon.allume)})]
 		"radio": l = radio()
@@ -140,7 +144,7 @@ func actions(id: String) -> Array:
 				l.append(A("Relever le courrier", 3, {fun = 1}, {pose = "lire", outil = "papier", fin = func() -> void: toast(PUBS.pick_random())}))
 		"mirabellier": var si: String = "" if P.f.get("cueilli", 0) <= P.t else "les fruits repoussent"; l = [A("Cueillir et vendre les fruits", 75, {energie = -9, hygiene = -14, fun = -6}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 2400; gagner(35, "Un panier de mirabelles vendu")}), A("Manger des mirabelles", 12, {faim = 22}, {pose = "cueillir", si = si, fin = func() -> void: P.f.cueilli = P.t + 600; P.f.mange = 1})] + ([A("Creuser entre les racines", 45, {energie = -16, hygiene = -34, fun = 5}, {si = "" if P.b.energie >= 25. else "trop de fatigue", fin = func() -> void: P.f.coffret = 1; recit(Histoire.COFFRET)})] if mission() == "arbre" and not P.f.has("coffret") else []) + ([A("Choisir des mirabelles pour la tarte", 20, {fun = 4, hygiene = -4}, {pose = "cueillir", fin = func() -> void: P.f.mirabelles_t = 1; toast("Un plein bol de mirabelles. Tu n’en as presque pas mangé.", true)})] if mission() == "tarte" and not P.f.has("mirabelles_t") else [])
 		"portail": if not P.job.is_empty(): l = [A("Travailler", maxf(60., (METIERS[P.job.id].h[1] - heure()) * 60.), {energie = -14, fun = -4, hygiene = -10, social = 30, confort = 4, vessie = 46, faim = 16}, {pose = "absent", fin = fin_service})]
-	return l
+	return l + caractere.plus(quoi)
 func chemin_du_port() -> Array:
 	var l := []; var h := heure()
 	if not P.job.is_empty(): l.append(A("Partir travailler", 1, {}, {si = peut_partir(), fin = partir}))
@@ -202,6 +206,7 @@ func meuble(id: String) -> Array: # ce qu'on peut faire avec un meuble achete
 		"maquette": return [A("Rêver un peu", 12, {fun = 20}, {pose = "debout"})]
 		"fauteuil": return [A("S’installer au fond", 40, {confort = 100, fun = 20, energie = 12}, {pose = "assis", si = "déjà pris" if not simule and etapes.siege_pris(id) else ""})]
 		"banc": return [A("Prendre l’air", 40, {confort = 70, fun = 30, energie = 10}, {pose = "assis"})]
+		"tele_b": return [A("Regarder un grand film", 45, {fun = 96, confort = 8}, {pose = "debout", trajet = "tele"})]
 		"tele": return [A("Regarder la télévision", 60, {fun = 70}, {pose = "debout", trajet = "tele"})]
 		"aquarium": return [A("Observer les poissons", 20, {fun = 32, confort = 8}, {pose = "debout"})]
 		"piano": return [A("Jouer du piano", 44, {fun = 60, confort = 10}, {pose = "assis", geste = "taper", comp = ["charisme", .6]})]
@@ -238,11 +243,11 @@ func cuisiner() -> void:
 	var n := niv("cuisine"); var r := randf()
 	if n < 1 and r < .5: P.plat = 45.; toast("C’est carbonisé, mais ça se mange. Étudier la cuisine aiderait.")
 	else: P.plat = 85. + n * 8; toast(["Des pâtes honnêtes.", "Une tarte aux mirabelles réussie !", "Un festin digne d’Odette !"][mini(n, 2)])
-	if not P.mieux.has("cuisiniere") and r < [.16, .07, .03, .01, 0., 0.][n] and P.t > 2400.: P.plat = 0.; enflammer(); return
-	if P.mieux.has("cuisiniere"): P.plat += 12.
-	var f: float = P.plat; P.plat = 0.; servir("Ton plat", {faim = f, fun = 6 + n * 4, confort = 12})
+	var g := gamme(act_o); if g < 2 and not P.mieux.has("cuisiniere") and r < [.16, .07, .03, .01, 0., 0.][n] * [1., .5][g] and P.t > 2400.: P.plat = 0.; enflammer(); return
+	P.plat += [0., 14., 28.][g] + (12. if P.mieux.has("cuisiniere") else 0.)
+	var f: float = P.plat; P.plat = 0.; servir("Ton plat", {faim = f, fun = 6 + n * 4 + g * 6 + (12 if caractere.a("gourmand") else 0), confort = 12})
 func reparer(id: String) -> void:
-	if randf() < .4 + niv("mecanique") * .22: P.casse.erase(id); toast("Réparé !", true)
+	if randf() < .4 + niv("mecanique") * .22 + (.2 if caractere.a("bricoleur") else 0.): P.casse.erase(id); toast("Réparé !", true)
 	elif role(id) == "gaziniere" and randf() < .4: ajouter("energie", -25); ajouter("confort", -30); ajouter("hygiene", -20); toast("Décharge électrique ! Aïe.")
 	else: toast("Raté. Un peu plus de mécanique ne ferait pas de mal.")
 # ---------- travail ----------
@@ -393,7 +398,7 @@ func avancer_histoire() -> void:
 	if m.id == "reves" and not simule and salon.voisins.has("odette"): salon.visites.partir("odette")
 	sauver()
 # ---------- le temps passe ----------
-func perte(k: String) -> float: return BESOINS[k][1]
+func perte(k: String) -> float: return BESOINS[k][1] * caractere.perte(k)
 func ordre() -> float: return clampf(60. + minf(40., Meubles.charme(P.meubles) * .55) - etapes.desordre() - P.flaques.size() * 12. - P.casse.size() * 6., 0., 100.)
 func vivre(gm: float) -> void:
 	P.t += gm; var pose: String = act.get("a", {}).get("pose", "") if occupe() else ""; var dort := pose == "couche"
@@ -410,7 +415,7 @@ func vivre(gm: float) -> void:
 		P.jeune += gm
 		if P.jeune > 300.: var n := mini(120, P.argent); P.jeune = 0.; P.b.faim = 50.; P.b.energie = maxf(P.b.energie, 40.); P.argent -= n; toast("Tu t’évanouis de faim. Le médecin repart avec %d ƒ." % n)
 	else: P.jeune = 0.
-	bruler(gm); quotidien(); avancer_histoire()
+	bruler(gm); quotidien(); relations.quotidien(); avancer_histoire()
 func enfiler(o: String, nom: String) -> void:
 	if file.size() >= 5: toast("La liste est pleine."); return
 	file.append({o = o, nom = nom}); oisif = 0.; maj_file()
@@ -451,15 +456,17 @@ func finir(ok: bool) -> void:
 	if ok:
 		var gains := []; for k: String in o.a.b: if P.b[k] - o.b0[k] >= 3.: gains.append("%s +%d" % [BESOINS[k][0], P.b[k] - o.b0[k]])
 		if gains.size() > 0 and not simule: toast(", ".join(gains), true)
-		if not en_ville() and PANNES.has(role(o.o)) and o.nom != "Faire venir Gus" and not P.casse.has(o.o) and o.t > 5. and o.nom != "Réparer" and randf() < PANNES[role(o.o)] * (.5 if P.mieux.has("plomberie") else 1.) and feu.is_empty(): P.casse[o.o] = 1; son("souci"); toast("En panne : %s." % nom_objet(o.o)); if role(o.o) != "gaziniere": P.flaques[o.o] = 1; decors()
+		if not en_ville() and PANNES.has(role(o.o)) and o.nom != "Faire venir Gus" and not P.casse.has(o.o) and o.t > 5. and o.nom != "Réparer" and randf() < PANNES[role(o.o)] * [1., .5, .25][gamme(o.o)] * (.5 if P.mieux.has("plomberie") else 1.) * (.5 if caractere.a("bricoleur") else 1.) and feu.is_empty(): P.casse[o.o] = 1; son("souci"); toast("En panne : %s." % nom_objet(o.o)); if role(o.o) != "gaziniere": P.flaques[o.o] = 1; decors()
 		if o.a.has("fin"): o.a.fin.call()
 		avancer_histoire(); sauver()
 	maj_file()
 func nom_objet(id: String) -> String: return id if simule or not salon.maison.objets.has(id) else salon.maison.objets[id].nom
 func autonome(gm: float) -> void:
 	oisif += gm; if oisif < 20.: return
-	oisif = 0.; var pire := ""; for k: String in LIBRE: if P.b[k] < 30. and (simule or salon.maison.objets.has(LIBRE[k][0]) and not salon.maison.objets[LIBRE[k][0]].isole) and (pire == "" or P.b[k] < P.b[pire]): pire = k
+	oisif = 0.; if not simule: caractere.proposer()
+	var pire := ""; for k: String in LIBRE: if P.b[k] < 30. and (simule or salon.maison.objets.has(LIBRE[k][0]) and not salon.maison.objets[LIBRE[k][0]].isole) and (pire == "" or P.b[k] < P.b[pire]): pire = k
 	if pire != "" and not P.casse.has(LIBRE[pire][0]) and not (en_ville() and trouver_action(LIBRE[pire][0], LIBRE[pire][1]).is_empty()): enfiler(LIBRE[pire][0], LIBRE[pire][1])
+	elif pire == "": caractere.envie()
 var garde := 0.
 func _notification(q: int) -> void: if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and actif and not simule and is_inside_tree(): sauver()
 func allure() -> float: # une longue action ne dure jamais longtemps devant l'ecran : 1 h en 14 s, une nuit en 30 s, avec les memes effets
@@ -473,7 +480,7 @@ func _process(dt: float) -> void:
 	if bloque(): gm = 0.
 	garde += dt; if garde > 30. and not occupe() and salon.causerie.v == null: garde = 0.; sauver()
 	if gm > 0.:
-		vivre(gm)
+		vivre(gm); imprevus.suivre()
 		if occupe(): faire(gm)
 		elif act.get("etat", "") == "geste": etapes.avancer(gm)
 		elif act.is_empty() and salon.causerie.v == null:
@@ -499,7 +506,10 @@ func fiche_() -> Control: # ou en est chaque competence, et comment progresser
 	for c: String in COMP:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); var t := Style.etiquette(COMP[c], "Gras", 16); t.custom_minimum_size.x = 100; h.add_child(t); var pb := jauge_(Vector2(170, 10)); h.add_child(pb); var n := Style.etiquette("", "", 14); n.custom_minimum_size.x = 170; h.add_child(n); v.add_child(h); lignes_[c] = [pb, n]
 		var q := Style.etiquette(APPRENDRE[c], "Pale", 14); v.add_child(q)
-	return v
+	var d := VBoxContainer.new(); d.add_theme_constant_override("separation", 8); d.add_child(Style.etiquette("Caractère", "Titre", 20)); var hc := HBoxContainer.new(); hc.add_theme_constant_override("separation", 10); d.add_child(hc); moi_.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hc.add_child(moi_); hc.add_child(touche("Changer", func() -> void: fiche.visible = false; caractere.ouvrir()))
+	d.add_child(Style.etiquette("Relations", "Titre", 20)); gens_.add_theme_font_size_override("font_size", 14); gens_.add_theme_constant_override("line_spacing", 4); gens_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; gens_.custom_minimum_size.x = 400; d.add_child(gens_)
+	var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 26); h2.add_child(v); h2.add_child(d); return h2
+var moi_ := Style.etiquette("", "Gras", 16); var gens_ := Label.new()
 func texte_niveau(c: String) -> String: return "Niveau 5, au sommet" if niv(c) >= 5 else "Niveau %d · %d %% vers le %d" % [niv(c), int(progres(c) * 100.), niv(c) + 1]
 func trait_() -> Control: var c := ColorRect.new(); c.color = Color(Style.LAITON, .45); c.custom_minimum_size.x = 1; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 func _ready() -> void:
@@ -511,7 +521,7 @@ func _ready() -> void:
 	plier_ = touche("", func() -> void: plie = not plie; but_box.visible = not plie; Style.poser_icone(plier_, "deplier" if plie else "plier"); cadre.reset_size()); plier_.flat = true; plier_.tooltip_text = "Replier ou déplier la mission"; Style.poser_icone(plier_, "plier"); gt.add_child(plier_); g.add_child(gt); g.add_child(but_box); but_box.custom_minimum_size.x = 290; buts.add_theme_font_size_override("font_size", 15); buts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; but_box.add_child(buts); cadre = panneau(g, Vector2(0, 0), Vector2(16 + Mobile.bord(), 16)); cadre.add_theme_stylebox_override("panel", Style.papier(10))
 	# la console, en bas
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16)
-	var vp := VBoxContainer.new(); vp.add_theme_constant_override("separation", 2); portrait = Style.Portrait.new(84); vp.add_child(portrait); moral.theme_type_variation = "Gras"; moral.add_theme_font_size_override("font_size", 14); moral.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; vp.add_child(moral); h.add_child(vp); h.add_child(trait_())
+	var vp := VBoxContainer.new(); vp.add_theme_constant_override("separation", 2); portrait = Style.Portrait.new(84); portrait.mouse_filter = Control.MOUSE_FILTER_STOP; portrait.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; portrait.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: fiche.visible = not fiche.visible); vp.add_child(portrait); moral.theme_type_variation = "Gras"; moral.add_theme_font_size_override("font_size", 14); moral.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; vp.add_child(moral); h.add_child(vp); h.add_child(trait_())
 	var gr := GridContainer.new(); gr.columns = 4; gr.add_theme_constant_override("h_separation", 12); gr.add_theme_constant_override("v_separation", 12); gr.size_flags_vertical = Control.SIZE_SHRINK_CENTER; for k: String in BESOINS: gr.add_child(besoin(k))
 	h.add_child(gr); h.add_child(trait_())
 	var vm := VBoxContainer.new(); vm.custom_minimum_size.x = 196; vm.add_theme_constant_override("separation", 5); vm.alignment = BoxContainer.ALIGNMENT_CENTER; metier.theme_type_variation = "Gras"; metier.add_theme_font_size_override("font_size", 15); metier.clip_text = true; metier.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; vm.add_child(metier); etat.theme_type_variation = "Pale"; vm.add_child(etat); perf.show_percentage = false; perf.custom_minimum_size.y = 6; perf.mouse_filter = Control.MOUSE_FILTER_PASS; vm.add_child(perf)
@@ -528,7 +538,7 @@ func _ready() -> void:
 	hb.add_child(outil_("Me suivre", "suivre", func() -> void: salon.recentrer(), "Ramener la vue sur ton personnage (C)")); hb.add_child(outil_("Aide", "aide", func() -> void: notice.visible = not notice.visible, "Les commandes")); hb.add_child(outil_("Menu", "menu", ouvrir_systeme, "Sauvegarder, charger, réglages (Échap)"))
 	jauges = panneau(h, Vector2(.5, 1), Vector2(0, -14)); jauges.theme = Style.theme(true); jauges.add_theme_stylebox_override("panel", Style.console(12))
 	aide.text = AIDE_MOBILE if Mobile.actif() else AIDE; aide.add_theme_font_size_override("font_size", 15); aide.add_theme_constant_override("line_spacing", 5); var va := VBoxContainer.new(); va.add_child(Style.etiquette("Les commandes", "Titre")); va.add_child(aide); notice = panneau(va, Vector2(1, 1), Vector2(-16 - Mobile.bord(), -162)); notice.visible = false
-	fiche = panneau(fiche_(), Vector2(.5, 1), Vector2(0, -162)); fiche.visible = false; var hc := HBoxContainer.new(); hc.add_theme_constant_override("separation", 10); cours_ = [Style.etiquette("", "Gras", 15), jauge_(Vector2(180, 10)), Style.etiquette("", "Pale", 14)]; for x: Control in cours_: hc.add_child(x)
+	add_child(carte); fiche = panneau(fiche_(), Vector2(.5, 1), Vector2(0, -162)); fiche.visible = false; var hc := HBoxContainer.new(); hc.add_theme_constant_override("separation", 10); cours_ = [Style.etiquette("", "Gras", 15), jauge_(Vector2(180, 10)), Style.etiquette("", "Pale", 14)]; for x: Control in cours_: hc.add_child(x)
 	cours = panneau(hc, Vector2(.5, 0), Vector2(0, 16)); cours.visible = false
 	rac.add_child(liste); liste.anchor_left = .5; liste.anchor_right = .5; liste.anchor_top = 1; liste.anchor_bottom = 1; liste.offset_top = -154; liste.offset_bottom = -154; liste.grow_vertical = Control.GROW_DIRECTION_BEGIN; liste.grow_horizontal = Control.GROW_DIRECTION_BOTH; liste.add_theme_constant_override("separation", 6); liste.mouse_filter = Control.MOUSE_FILTER_IGNORE; liste.theme = Style.theme(true)
 	rac.add_child(avis); avis.anchor_left = 1; avis.anchor_right = 1; avis.offset_left = -16 - Mobile.bord(); avis.offset_right = avis.offset_left; avis.offset_top = 16; avis.grow_horizontal = Control.GROW_DIRECTION_BEGIN; avis.mouse_filter = Control.MOUSE_FILTER_IGNORE; avis.add_theme_constant_override("separation", 8)
@@ -542,7 +552,7 @@ func _ready() -> void:
 func vit(v: int) -> void:
 	vitesse = v; if simule: return
 	Engine.time_scale = mini(v, 4); for k: int in vites: vites[k].theme_type_variation = "Actif" if k == v else ""
-func bloque() -> bool: return recit_ouvert or systeme.visible or ville.visible
+func bloque() -> bool: return carte.visible or recit_ouvert or systeme.visible or ville.visible
 func ouvrir_systeme() -> void: menu.visible = false; systeme.ouvrir()
 func toast(t: String, fete := false) -> void:
 	if simule: journal.append([t, P.t]); return
@@ -606,7 +616,7 @@ func tableau() -> void:
 		q[5].modulate = Color(1.3, .45, .35, .55 + .45 * sin(Time.get_ticks_msec() * .006)) if v < 20. else Color.WHITE; (q[6] as Control).tooltip_text = "%s : %d sur 100" % [BESOINS[k][0], v]
 	var ch := salon.causerie.v != null; var libre_: bool = not ch and salon.scene_ == "" and not amenager.visible; cadre.visible = libre_ and not recit_ouvert; liste.visible = libre_ and not recit_ouvert; jauges.visible = libre_ and not recit_ouvert; notice.visible = notice.visible and libre_; avis.visible = salon.scene_ == ""
 	var hu := humeur(); var mine := 0 if hu < 25. else (1 if hu < 45. else (2 if hu < 65. else 3)); moral.text = ["Au plus bas", "Morose", "Ça va", "En forme"][mine]; var cm := Style.jauge(hu).lightened(.25); if not cm.is_equal_approx(moral.get_theme_color("font_color")): moral.add_theme_color_override("font_color", cm)
-	portrait.tooltip_text = "Moral : %d sur 100" % hu
+	portrait.tooltip_text = "Moral : %d sur 100\nTon caractère, tes compétences, tes relations" % hu
 	if jauges.visible: portrait.montrer(salon.joueur.p, [{fache = .35}, {}, {sourire = .35}, {sourire = .9}][mine], "%s|%d" % [salon.joueur.get_instance_id(), mine])
 	if P.m < MISSIONS.size():
 		var f := faits(); titre.text = MISSIONS[P.m].titre; var t := ""
@@ -616,6 +626,7 @@ func tableau() -> void:
 	metier.text = "Sans emploi" if P.job.is_empty() else METIERS[P.job.id].rangs[int(P.job.rang)]; metier.tooltip_text = "" if P.job.is_empty() else METIERS[P.job.id].nom; perf.visible = not P.job.is_empty(); if perf.visible: perf.value = P.job.perf; perf.tooltip_text = "Performance au travail : %d sur 100" % P.job.perf
 	etat.text = "Cherche une offre au téléphone" if P.job.is_empty() else "%s, %d à %d h" % [METIERS[P.job.id].nom, METIERS[P.job.id].h[0], METIERS[P.job.id].h[1]]
 	for k: String in niveaux: niveaux[k][0].text = str(niv(k)); niveaux[k][2].value = progres(k); (niveaux[k][1] as Control).tooltip_text = "%s : %s" % [COMP[k], texte_niveau(k)]; lignes_[k][0].value = progres(k); lignes_[k][1].text = texte_niveau(k)
+	if fiche.visible: moi_.text = caractere.texte(); gens_.text = "\n".join(salon.voisins.keys().map(func(k: String) -> String: return "%s : %s" % [Voisin.QUI[k].nom.get_slice(" ", 0), relations.etat(k)]))
 	fiche.visible = fiche.visible and libre_ and not recit_ouvert; cours.visible = libre_ and not recit_ouvert and occupe() and act.a.has("comp")
 	if cours.visible: var k: String = act.a.comp[0]; cours_[0].text = COMP[k]; cours_[1].value = progres(k); cours_[2].text = texte_niveau(k)
 	var c := cible(); if c != "" and not en_ville() and not salon.voisins.has(c) and not salon.maison.objets.has(c): buts.text += "\nIl te manque : %s (Aménager)" % {telephone = "un téléphone", frigo = "un frigo", douche = "une douche", biblio = "une bibliothèque", gaziniere = "une gazinière"}.get(c, c); c = ""

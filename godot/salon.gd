@@ -61,6 +61,7 @@ func _ready() -> void:
 	if "--pmesure" in OS.get_cmdline_user_args(): add_child((load("res://outils/mesure.gd") as GDScript).new())
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
+	if "--pvie" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiVie"): var e4: Node = (load("res://outils/essai_vie.gd") as GDScript).new(); e4.name = "EssaiVie"; get_tree().root.add_child.call_deferred(e4)
 	if "--pchapitre3" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai3"): var e3: Node = (load("res://outils/essai_chapitre3.gd") as GDScript).new(); e3.name = "Essai3"; get_tree().root.add_child.call_deferred(e3)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
 

@@ -1,6 +1,5 @@
 class_name Causerie extends CanvasLayer
 # Conversations avec les voisins : sujets, gouts, amitie, et debut de leur histoire
-const BLABLA := ["Mirabalou ?", "Zo flanepi !", "Grobi, grobi…", "Oula tchimba !", "Fripouné ?", "Badoula zim.", "Nono plouk !", "Tarabi voulé…"]
 const SUJETS := [["bavarder", "Bavarder", 4], ["blague", "Raconter une blague", 9], ["bricolage", "Parler bricolage", 5], ["musique", "Parler musique", 5], ["ragots", "Ragoter", 5], ["compliment", "Complimenter", 6]]
 const ENTREE := {
 	basile = [["basile", "Basile Quetsch. Ancien gardien, réparateur de radios. Je vous reçois cinq sur cinq. C’est vous, la voix de l’autre bout ?"], ["basile", "Pardonnez-moi, je parle peu. J’ai surtout l’habitude d’écouter. À vous."]],
@@ -34,7 +33,7 @@ func _ready() -> void:
 	survol.add_theme_stylebox_override("normal", boite(Color(Style.PAPIER, .97), 7, 1)); survol.visible = false; survol.mouse_filter = Control.MOUSE_FILTER_IGNORE; rac.add_child(survol)
 func bouton(t: String, f: Callable, non := false) -> void:
 	var x := Button.new(); x.text = t; x.disabled = non; x.focus_mode = Control.FOCUS_NONE; if t == "Continuer": x.theme_type_variation = "Actif"
-	for q: Array in [["Bavarder", "social"], ["Raconter une blague", "rire"], ["Parler bricolage", "cle"], ["Parler musique", "fun"], ["Ragoter", "social"], ["Complimenter", "coeur"], ["Au revoir", "croix"]]: if t.begins_with(q[0]): Style.poser_icone(x, q[1])
+	for q: Array in [["Bavarder", "social"], ["Raconter une blague", "rire"], ["Parler bricolage", "cle"], ["Parler musique", "fun"], ["Ragoter", "social"], ["Complimenter", "coeur"], ["Au revoir", "croix"], ["Changer de ton", "coeur"], ["Taquiner", "rire"], ["Faire une farce", "rire"], ["Flirter", "coeur"], ["Un moment", "coeur"], ["Lui avouer", "coeur"], ["Rompre", "croix"], ["Lui dire ses", "feu"], ["Présenter tes", "social"], ["Retour", "deplier"]]: if t.begins_with(q[0]): Style.poser_icone(x, q[1])
 	x.pressed.connect(f); choix.add_child(x)
 func vider() -> void: for c in choix.get_children(): choix.remove_child(c); c.queue_free()
 func entete() -> void: var r: int = S.rel[v.id]; nom.text = Voisin.QUI[v.id].nom; role.text = Voisin.QUI[v.id].role; amis.text = "Amitié %d" % r; jauge.value = maxi(r, 0); image_.montrer(v.p, Voisin.QUI[v.id].humeur, v.id)
@@ -57,6 +56,7 @@ func patienter(q: String, t: String, defaut: float) -> bool: # le temps que la p
 		if not is_inside_tree(): return false
 	return k == jeton
 func accueil() -> String:
+	if salon.partie.relations.froid(v.id): return Tons.FROID[v.id].pick_random()
 	var note: String = Dialogues.NOTE.get(v.id, {}).get(salon.partie.mission(), ""); var h: float = salon.partie.heure()
 	if note != "" and randf() < .5: return note
 	return Dialogues.ACCUEIL[v.id][3 if h > 21.5 or h < 6. else (2 if S.rel[v.id] >= 35 else (1 if S.rel[v.id] >= 10 else 0))].pick_random()
@@ -75,7 +75,7 @@ func menu(t: String) -> void:
 		bouton(s[1] + (" · amitié 10" if non else note), sujet.bind(s), non)
 	if not S.vu.has("secret_" + v.id): var ok: bool = S.rel[v.id] >= 35; bouton(SECRET[v.id][0] + ("" if ok else " · amitié 35"), func() -> void: dire(SECRET[v.id][1].duplicate(), func() -> void: S.vu["secret_" + v.id] = 1; sauver_partie(); annoncer(CONFIE.get(v.id, "Voilà. Tu sais tout ce que je sais."))), not ok)
 	for x: Array in salon.partie.extras(v.id) + salon.visites.boutons(v.id): bouton(x[0], x[1], x[2])
-	bouton("Au revoir", partir)
+	bouton("Changer de ton" + (" · te fait la tête" if salon.partie.relations.froid(v.id) else ""), salon.partie.relations.ouvrir); bouton("Au revoir", partir)
 func parole(moi: bool, on := true) -> void: # qui parle, avec gestes et levres
 	var j: Humain = salon.joueur; j.parle = on and moi; v.parle = on and not moi; j.jouer("parler" if on and moi else "idle", .35)
 	if not v.assise: v.jouer("parler" if on and not moi else "idle", .35)
@@ -94,7 +94,7 @@ func sujet(s: Array) -> void:
 	moi(e[0]); if not await patienter("moi", e[0], clampf(e[0].length() * .028, .9, 1.7)): return
 	salon.partie.apres_sujet(s[0]); if v == null: return # l'heure du travail a sonne
 	if n >= 4: lui(Dialogues.FINI[id].pick_random()); menu(texte.text); return
-	var gain := -3 if g < 0 else maxi(1, roundi(s[2] * g * (.85 + salon.partie.humeur() / 250.) / (1 + n * .3) * .8)); lui(e[1]); reponses(e[2], gain, true)
+	var gain := -3 if g < 0 else maxi(1, roundi(s[2] * g * (.85 + salon.partie.humeur() / 250.) / (1 + n * .3) * (.4 if salon.partie.relations.froid(id) else .8) * (1.3 if s[0] == "blague" and salon.partie.caractere.a("farceur") else 1.))); lui(e[1]); reponses(e[2], gain, true)
 func reponses(l: Array, gain: int, suite: bool) -> void:
 	vider(); for c: Array in l: bouton(c[0], repondre.bind(c, gain, suite))
 func repondre(c: Array, gain: int, suite: bool) -> void:

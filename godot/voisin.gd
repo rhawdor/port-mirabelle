@@ -13,7 +13,7 @@ const QUI := {
 	regis = {nom = "Régis Vautour", role = "Promoteur immobilier", gouts = {blague = -1., bricolage = -1.}, humeur = {sourire = .1, fache = .25}, depart = Vector3(2.75, 0, 1.6),
 		p = {genre = 1., age = .42, muscle = .4, poids = .3, taille = .66, cheveux = "short02", c_cheveux = "#0b0808", tenue = "male_elegantsuit01", chaussures = "shoes03", yeux = "#6e767c", sourcils = "eyebrow007", teint = -.1, traits = {LK: -.45, LJ: -.5, LP: .5, LB: .4, LM: -.15, LS: .3, LO: .6}}}}
 const COINS := [[Vector2(1.95, -1.85), PI], [Vector2(2.9, -1.85), PI], [Vector2(-2.4, 1.75), -PI / 2], [Vector2(-2.7, -1.3), -PI / 2], [Vector2(1.5, 1.5), -2.4], [Vector2(2.7, .5), -1.6], [Vector2(-.6, 1.6), PI], [Vector2(.6, -1.0), .6], [Vector2(5.1, -1.7), PI], [Vector2(1.9, 4.1), .8], [Vector2(3.6, 4.3), -2.2], [Vector2(-.6, 4.5), -1.4], [Vector2(-2.4, 3.9), 2.6], [Vector2(5.8, 4.9), .3]]
-var absent := false; var id := ""; var salon: Node3D; var chemin := PackedVector2Array(); var but := ""; var assise := false; var place := 0.; var attente := 0.; var occupe := false; var face := 0.; var bloque := 0.; var ami: Voisin; var tour := 0.; var emotion := 0.; var force := 0.; var detours := 0
+var absent := false; var id := ""; var salon: Node3D; var chemin := PackedVector2Array(); var but := ""; var assise := false; var place := 0.; var attente := 0.; var occupe := false; var face := 0.; var bloque := 0.; var ami: Voisin; var repliques := []; var pause_ := 0.; var mene := false; var fache := false; var muet := 0; var emotion := 0.; var force := 0.; var detours := 0
 func fabriquer(qui: String, s: Node3D) -> void:
 	id = qui; salon = s; name = "Voisin_" + qui; var d: Dictionary = QUI[qui]
 	for k: String in d.p: p[k] = Color(d.p[k]) if k in ["c_cheveux", "c_tenue", "c_bas", "yeux"] else d.p[k]
@@ -40,7 +40,8 @@ func tete() -> Vector3: return sq.global_transform * sq.get_bone_global_pose(ran
 func ressentir(e: Dictionary, duree_ := 5.) -> void: humeur = e; emotion = duree_
 func arreter() -> void: chemin = PackedVector2Array(); but = ""; quitter_ami()
 func quitter_ami() -> void:
-	if ami: var a := ami; ami = null; parle = false; a.parle = false; a.ami = null; a.attente = randf_range(4, 9); attente = randf_range(3, 8)
+	mene = false
+	if ami: var a := ami; a.mene = false; ami = null; parle = false; a.parle = false; a.ami = null; a.attente = randf_range(4, 9); attente = randf_range(3, 8)
 func vie(dt: float) -> void:
 	if emotion > 0.: emotion -= dt; if emotion <= 0.: humeur = QUI[id].humeur.duplicate()
 	if clip in UNE: return
@@ -97,11 +98,16 @@ func partir_de(p: Vector2) -> void:
 func rejoindre(q: String) -> void:
 	but = ""; var v: Voisin = salon.voisins[q]
 	if v.occupe or v.assise or v.ami or v.clip != "idle" or v.ici().distance_to(ici()) > 1.5 or salon.dans_porte(ici()) or salon.dans_porte(v.ici()): attente = 1.; return
-	ami = v; v.ami = self; v.chemin = PackedVector2Array(); tour = randf_range(9, 16); vers_point(v.ici()); v.vers_point(ici())
-func bavarder(dt: float) -> void:
-	tourner(dt); if ami.tour > 0. and tour <= 0.: return # un seul des deux mene la conversation
-	if tour <= 0.: return
-	tour -= dt; var moi := fmod(tour, 5.2) > 2.6
+	ami = v; v.ami = self; v.chemin = PackedVector2Array(); mene = true; pause_ = 0.; var q_: Array = salon.partie.relations.causette(id, v.id); repliques = q_[0]; fache = q_[1]; muet = 4 if repliques.is_empty() else 0; vers_point(v.ici()); v.vers_point(ici())
+func bavarder(dt: float) -> void: # un seul des deux mene la conversation
+	tourner(dt); if not mene: return
+	pause_ -= dt; if pause_ > 0.: return
+	if repliques.is_empty() and muet <= 0: # tout est dit
+		var a := ami; var f := fache; jouer("idle", .4); ami.jouer("idle", .4); quitter_ami(); salon.partie.relations.apres(id, a.id, f)
+		return
+	var e: Array = repliques.pop_front() if muet <= 0 else [id if muet % 2 == 0 else ami.id, "…"]; if muet > 0: muet -= 1
+	pause_ = 2.4 if e[1] == "…" else maxf(clampf(e[1].length() * .055, 2.2, 5.), salon.duree_voix(e[0], e[1]) + .35)
 	for v: Voisin in [self, ami]:
-		var dit: bool = moi == (v == self); if v.parle != dit: v.parle = dit; v.jouer("parler" if dit else "idle", .4); if dit: v.t = randf() * 20; var bla: String = Causerie.BLABLA.pick_random(); salon.causerie.bulle(v, bla, 2.2); if salon.causerie.v == null and not salon.sons.parle(): salon.sons.parler(v.id, bla + bla, v.position + Vector3(0, 1.5, 0), -15.)
-	if tour <= 0.: jouer("idle", .4); ami.jouer("idle", .4); quitter_ami()
+		var dit: bool = v.id == e[0]; v.parle = dit; v.jouer("parler" if dit else "idle", .4); if e[1] != "…": v.ressentir({fache = 1.} if fache else {sourire = .8}, 6.)
+		if not dit: continue
+		v.t = randf() * 20; salon.causerie.bulle(v, e[1], pause_); if e[1] != "…" and salon.causerie.v == null and not salon.sons.parle(): salon.sons.parler(v.id, e[1], v.position + Vector3(0, 1.5, 0), -11.)

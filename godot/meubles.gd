@@ -1,7 +1,7 @@
 class_name Meubles extends RefCounted
 # Catalogue unique : meubles d'Odette et nouveautes. Chaque modele est bati a l'origine, dos vers -Z, devant vers +Z
 # nom, prix, emprise au sol, charme, acces (distance devant, ou points au choix), rayon, genre, role, hauteur (plateau d'un meuble, ou objet mural)
-const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin", "Trésors de l’île", "Souvenirs du bal"]
+const RAYONS := ["Salon", "Cuisine", "Salle de bains", "Chambre", "Loisirs", "Décoration", "Éclairage", "Jardin", "Confort", "Trésors de l’île", "Souvenirs du bal"]
 const C := {
 	canape = ["Vieux canapé", 180, Vector2(2.2, .95), 6, .65, "Salon", "", "canape"], bergere = ["Fauteuil d’Odette", 95, Vector2(1., 1.), 5, .66, "Salon", "", "fauteuil"], fauteuil = ["Fauteuil club", 130, Vector2(.84, .84), 12, .78, "Salon", "", ""],
 	table_b = ["Table basse", 70, Vector2(1.36, .84), 5, 0., "Salon", "", "", .4225], buffet = ["Buffet", 110, Vector2(1.32, .5), 6, 0., "Salon", "", "", .72], biblio = ["Bibliothèque", 160, Vector2(1.8, .4), 9, .65, "Salon", "", "biblio"], telephone = ["Téléphone", 45, Vector2(.38, .38), 2, .52, "Salon", "", "telephone"], radio = ["Radio d’Odette", 0, Vector2(.54, .25), 6, .68, "Unique", "pose", "radio"],
@@ -13,19 +13,28 @@ const C := {
 	tapis_o = ["Tapis d’Odette", 90, Vector2(3.3, 2.2), 8, 0., "Décoration", "plat", ""], tapis = ["Tapis bleu", 85, Vector2(2.0, 1.4), 14, 0., "Décoration", "plat", ""], tapis_c = ["Tapis de chambre", 45, Vector2(1.9, 1.25), 5, 0., "Décoration", "plat", ""], tableau = ["Petite marine", 40, Vector2(.70, .035), 5, 0., "Décoration", "mur", "", .54], tableau_g = ["Grande marine", 75, Vector2(1.06, .035), 9, 0., "Décoration", "mur", "", .78], horloge = ["Horloge", 35, Vector2(.36, .06), 5, 0., "Décoration", "mur", "", .36],
 	yucca = ["Plante d’Odette", 55, Vector2(.42, .42), 7, .65, "Décoration", "", ""], plante = ["Grande plante", 48, Vector2(.46, .46), 9, .65, "Décoration", "", ""], fleurs = ["Guéridon fleuri", 58, Vector2(.42, .42), 11, .6, "Décoration", "", ""], vase = ["Bouquet", 20, Vector2(.18, .18), 4, 0., "Décoration", "pose", ""], maquette = ["Phare miniature", 75, Vector2(.34, .34), 13, .6, "Décoration", "", ""],
 	liseuse = ["Grand lampadaire", 70, Vector2(.42, .42), 5, .72, "Éclairage", "", "lampe"], lampadaire = ["Lampadaire", 64, Vector2(.36, .36), 9, .6, "Éclairage", "", "lampe"], lampe_t = ["Lampe de table", 35, Vector2(.30, .30), 4, .68, "Éclairage", "pose", "lampe"], suspension = ["Suspension", 40, Vector2(.34, .34), 4, 0., "Éclairage", "plafond", ""], applique = ["Applique", 30, Vector2(.18, .16), 4, 0., "Éclairage", "mur", "", .3],
+	lit_b = ["Grand lit à ressorts", 520, Vector2(1.72, 2.1), 14, [Vector2(-1.1, .55), Vector2(1.1, .55), Vector2(0., 1.33)], "Confort", "", "lit"], lit_d = ["Lit à baldaquin", 1150, Vector2(1.72, 2.1), 30, [Vector2(-1.1, .55), Vector2(1.1, .55), Vector2(0., 1.33)], "Confort", "", "lit"],
+	douche_b = ["Douche à jets", 480, Vector2(.80, .82), 9, [Vector2(-.09, .64)], "Confort", "", "douche"], douche_d = ["Colonne hammam", 980, Vector2(.80, .82), 20, [Vector2(-.09, .64)], "Confort", "", "douche"],
+	gaziniere_b = ["Piano de cuisson", 620, Vector2(.92, .62), 11, .62, "Confort", "", "gaziniere"], gaziniere_d = ["Fourneau de grand chef", 1250, Vector2(.92, .62), 24, .62, "Confort", "", "gaziniere"],
+	frigo_b = ["Frigo américain", 540, Vector2(.92, .70), 9, .63, "Confort", "", "frigo"], canape_b = ["Canapé profond", 460, Vector2(2.3, 1.02), 16, .69, "Confort", "", "canape"], tele_b = ["Grand écran", 560, Vector2(1.3, .44), 14, 1.3, "Confort", "", ""],
 	banc = ["Banc de jardin", 90, Vector2(1.3, .55), 10, .62, "Jardin", "", ""], barbecue = ["Barbecue", 140, Vector2(.58, .50), 8, .65, "Jardin", "", ""], bac = ["Bac fleuri", 40, Vector2(.9, .34), 7, 0., "Jardin", "", ""], gnome = ["Gnome assoiffé", 35, Vector2(.30, .30), 7, .55, "Jardin", "", ""], flamant = ["Flamant rose", 40, Vector2(.34, .30), 6, .55, "Jardin", "", ""],
 	poele = ["Poêle à bois", 260, Vector2(.62, .56), 16, .72, "Trésors de l’île", "", ""], hamac = ["Hamac de pont", 150, Vector2(2.1, .8), 14, .72, "Trésors de l’île", "", ""], malle = ["Malle de marin", 95, Vector2(1., .54), 10, .62, "Trésors de l’île", "", "", .56],
 	sabot = ["Baignoire sabot", 420, Vector2(1.6, .78), 22, .72, "Trésors de l’île", "", ""], barometre = ["Baromètre", 70, Vector2(.30, .06), 10, 0., "Trésors de l’île", "mur", "", .62], longue_vue = ["Longue-vue", 340, Vector2(.72, .72), 22, .72, "Trésors de l’île", "", ""], globe = ["Grand globe", 210, Vector2(.62, .62), 17, .68, "Trésors de l’île", "", ""],
 	juke = ["Juke-box", 640, Vector2(.86, .56), 28, .8, "Trésors de l’île", "", ""], fresnel = ["Lampe de Fresnel", 460, Vector2(.52, .52), 25, .68, "Trésors de l’île", "", "lampe"], planetaire = ["Planétaire de Basile", 780, Vector2(1., 1.), 34, .85, "Trésors de l’île", "", ""], bain = ["Bain nordique", 980, Vector2(1.7, 1.7), 36, 1.12, "Trésors de l’île", "", ""],
 	confiturier = ["Confiturier", 130, Vector2(.9, .36), 14, .62, "Souvenirs du bal", "", ""], poisson = ["Poisson naturalisé", 85, Vector2(.66, .07), 12, 0., "Souvenirs du bal", "mur", "", .34], lampions = ["Lampions", 60, Vector2(.34, .34), 9, 0., "Souvenirs du bal", "plafond", ""], gramophone = ["Gramophone", 290, Vector2(.52, .52), 20, .68, "Souvenirs du bal", "", ""],
 	emetteur = ["Émetteur de Basile", 520, Vector2(1.04, .56), 26, .72, "Souvenirs du bal", "", ""], piste = ["Piste de danse", 360, Vector2(2.4, 2.4), 24, 0., "Souvenirs du bal", "plat", ""], phares = ["Les deux phares", 900, Vector2(.96, .46), 36, .68, "Souvenirs du bal", "", ""]}
+const GAMME := { # modele de base, niveau, ce que l'on y gagne (affiche dans le catalogue)
+	lit_b = ["lit", 1, "Nuits plus courtes, réveil plus doux"], lit_d = ["lit", 2, "Une nuit en cinq heures et demie, et de beaux rêves"], douche_b = ["douche", 1, "Douche en 16 minutes, confort en plus"], douche_d = ["douche", 2, "Dix minutes, et c’est un voyage"],
+	gaziniere_b = ["gaziniere", 1, "Plats plus riches, deux fois moins d’incendies"], gaziniere_d = ["gaziniere", 2, "Festin en 22 minutes, aucun incendie"], frigo_b = ["frigo", 1, "Des restes qui nourrissent vraiment"], canape_b = ["canape", 1, "Se détendre plus vite, et mieux"], tele_b = ["tele", 1, "Une soirée de fun en 45 minutes"]}
+static func famille(id: String) -> String: return GAMME[id][0] if GAMME.has(id) else id # le meuble de base dont celui-ci est une version superieure
+static func niveau(id: String) -> int: return GAMME[id][1] if GAMME.has(id) else 0
 const DEBLOQUE := {poele = 2, hamac = 2, malle = 2, sabot = 3, barometre = 3, longue_vue = 4, globe = 4, juke = 5, fresnel = 5, planetaire = 6, bain = 6, confiturier = 8, poisson = 9, lampions = 10, gramophone = 11, emetteur = 11, piste = 12, phares = 12} # missions a accomplir, depuis le debut du chapitre deux, avant de pouvoir l'acheter
 static func bloque(id: String, m: int) -> String: # titre de la mission qui le debloque ; vide : en vente
 	return "" if m >= Partie.CH2 + int(DEBLOQUE.get(id, -Partie.CH2)) else Partie.MISSIONS[Partie.CH2 + DEBLOQUE[id] - 1].titre
 static func nouveautes(m: int) -> Array: return DEBLOQUE.keys().filter(func(k: String) -> bool: return Partie.CH2 + DEBLOQUE[k] == m) # ce que cette etape vient d'ouvrir
-const HAUTS := ["biblio", "frigo", "armoire"] # dos au mur, ils disparaissent avec lui
+const HAUTS := ["biblio", "frigo", "frigo_b", "armoire"] # dos au mur, ils disparaissent avec lui
 const TEINTES := {canard = ["Canard", Color(.10, .235, .27)], moutarde = ["Moutarde", Color(.72, .44, .10)], brique = ["Brique", Color(.50, .15, .10)], sauge = ["Sauge", Color(.36, .46, .30)], marine = ["Marine", Color(.09, .15, .30)], rose = ["Vieux rose", Color(.66, .38, .38)], prune = ["Prune", Color(.36, .20, .30)], sable = ["Sable", Color(.80, .66, .46)], gris = ["Gris", Color(.38, .39, .41)]}
-const TEINTABLES := ["canape", "bergere", "chaise", "lit", "tapis_c", "tapis_b", "fauteuil"]
+const TEINTABLES := ["canape", "canape_b", "lit_b", "lit_d", "bergere", "chaise", "lit", "tapis_c", "tapis_b", "fauteuil"]
 const DEPART := [["tapis_o", -1., .15, 0.], ["canape", -1., -2.1, 0.], ["bergere", -2.85, .1, PI / 2 - .12], ["table_b", -1., 0., 0.], ["biblio", 2.45, -2.6, 0.], ["buffet", -3.18, 1.92, PI / 2], ["radio", -3.18, 2.14, PI / 2], ["lampe_t", -3.18, 1.54, PI / 2], ["yucca", 1.03, -2.3, 0.], ["liseuse", -2.52, -2.33, 0.], ["tableau", .93, -2.8, 0., 1.72], ["tableau_g", -3.6, 1.95, PI / 2, 1.62], ["telephone", 3.22, .1, -PI / 2],
 	["frigo", 4.14, -2.46, 0.], ["gaziniere", 4.80, -2.47, 0.], ["evier", 5.86, -2.49, 0.], ["etagere", 4.17, -2.8, 0., 1.78], ["ronde", 5.98, -.76, 0.], ["chaise", 5.32, -.76, PI / 2], ["suspension", 5.18, -1.4, 0.], ["douche", 8.19, -2.39, 0.], ["wc", 7.34, -2.42, 0.], ["lavabo", 8.38, -1.2, -PI / 2], ["miroir", 8.6, -1.2, -PI / 2, 1.52], ["tapis_b", 7.45, -1.1, 0.], ["suspension", 7.68, -1.4, 0.],
 	["lit", 7.55, 1.78, -PI / 2], ["chevet", 8.38, .80, -PI / 2], ["lampe_t", 8.37, .80, -PI / 2], ["bureau", 5.3, .66, 0.], ["tapis_c", 5.35, 1.78, 0.], ["suspension", 5.6, 1.5, 0.]]
@@ -58,8 +67,8 @@ func ton(c: String, defaut: Material) -> Material:
 	if not tons.has(c): tons[c] = s.tissu(TEINTES[c][1])
 	return tons[c]
 func modele(id: String, ou: Node, c := "") -> MeshInstance3D:
-	var g := piece(id, c, ou); if id == "lit": g.set_meta("plat", piece("lit/plat", c, g)); var b := piece("lit/bosse", c, g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("bosse", b)
-	if id == "douche": var b := piece("douche/rideau", "", g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("rideau", b)
+	var g := piece(id, c, ou); if famille(id) == "lit": g.set_meta("plat", piece("lit/plat", c, g)); var b := piece("lit/bosse", c, g); g.get_meta("plat").scale.x = 1. if id == "lit" else 1.13; b.scale.x = g.get_meta("plat").scale.x; b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("bosse", b)
+	if famille(id) == "douche": var b := piece("douche/rideau", "", g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("rideau", b)
 	if C[id][5] == "Éclairage" or id == "lampions": g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	return g
 func piece(id: String, c: String, ou: Node) -> MeshInstance3D: # un maillage n'est calcule qu'une fois
@@ -104,6 +113,7 @@ func rayonnage(o: Moule) -> void:
 func dessiner(o: Moule, id: String, c: String) -> void:
 	var U := func(q: Color, r := .5) -> Material: return s.maison.teinte(q, r)
 	match id:
+		"canape_b": siege(o, 2.27, ton(c, M.fauteuil), 3, [[-.80, M.coussinB, .25], [-.50, M.coussinA, -.2], [.50, M.coussinC, .2], [.80, M.coussinB, -.3]]); o.pave(ton(c, M.fauteuil), Vector3(0, .50, .10), Vector3(1.86, .06, .78), .03, 1, Basis(), .02)
 		"canape": siege(o, 2.15, ton(c, M.canape), 3, [[-.72, M.coussinA, .25], [-.42, M.coussinB, -.2], [.72, M.coussinC, -.3]])
 		"bergere": siege(o, .92, ton(c, M.fauteuil), 1, [[.05, M.coussinA, .1]])
 		"table_b":
@@ -133,11 +143,21 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 			o.pave(M.noir, Vector3(0, .785, 0), Vector3(.20, .08, .17), .03); o.pave(M.noir, Vector3(0, .855, -.02), Vector3(.25, .035, .045), .016); for x: float in [-.105, .105]: o.tour(M.noir, Vector3(x, .815, -.02), [[0, 0], [.03, 0], [.032, .03], [0, .04]], 18)
 			o.tour(M.email, Vector3(0, .80, .07), [[.05, 0], [.05, .006], [.018, .008], [0, .008]], 28, 1, Basis(Vector3.RIGHT, .9))
 		"frigo": o.pave(M.menthe, Vector3(0, .80, 0), Vector3(.66, 1.52, .60), .07); o.pave(M.menthe, Vector3(0, 1.28, .305), Vector3(.63, .46, .05), .03); o.pave(M.menthe, Vector3(0, .55, .305), Vector3(.63, .94, .05), .03); o.pave(M.inox, Vector3(-.24, 1.2, .345), Vector3(.03, .22, .035), .012); o.pave(M.inox, Vector3(-.24, .84, .345), Vector3(.03, .28, .035), .012); o.pave(M.fonte, Vector3(0, .03, 0), Vector3(.58, .06, .5), .004)
+		"frigo_b":
+			o.pave(M.inox, Vector3(0, .92, 0), Vector3(.90, 1.76, .62), .04); for x: float in [-1., 1.]: o.pave(M.inox, Vector3(x * .222, 1.18, .325), Vector3(.435, 1.18, .05), .02); o.pave(M.fonte, Vector3(x * .035, 1.15, .37), Vector3(.022, .62, .03), .01)
+			o.pave(M.inox, Vector3(0, .33, .325), Vector3(.88, .46, .05), .02); o.pave(M.fonte, Vector3(0, .50, .37), Vector3(.62, .022, .03), .01); o.pave(M.noir, Vector3(-.24, 1.32, .353), Vector3(.18, .28, .01), .008); o.pave(M.fonte, Vector3(0, .04, 0), Vector3(.86, .08, .56), .004)
 		"gaziniere":
 			o.pave(M.email, Vector3(0, .44, 0), Vector3(.60, .84, .58), .02); o.pave(M.fonte, Vector3(0, .875, 0), Vector3(.60, .03, .58), .008); o.pave(M.noir, Vector3(0, .42, .292), Vector3(.40, .26, .012), .01); o.pave(M.inox, Vector3(0, .62, .32), Vector3(.44, .022, .022), .01); o.pave(M.email, Vector3(0, 1.0, -.27), Vector3(.60, .24, .04), .015)
 			for x: float in [-.14, .14]: for z: float in [-.13, .13]: o.tour(M.fonte, Vector3(x, .89, z), [[.085, 0], [.095, .004], [.095, .014], [.07, .014], [.07, .004], [.03, .004], [.03, .016], [0, .016]], 24)
 			for k in 5: o.tour(M.fonte, Vector3(-.2 + k * .1, .77, .29), [[.022, 0], [.02, .022], [0, .024]], 16, 1, Basis(Vector3.RIGHT, PI / 2))
 			o.tour(M.rouge, Vector3(.14, .905, -.13), [[0, 0], [.09, 0], [.1, .02], [.1, .12], [.104, .125], [.095, .125], [.092, .02], [0, .01]], 32)
+		"gaziniere_b", "gaziniere_d":
+			var chef := id == "gaziniere_d"; var tole: Material = M.fonte if chef else M.rouge; o.pave(tole, Vector3(0, .46, 0), Vector3(.90, .82, .58), .02); o.pave(M.inox if chef else M.fonte, Vector3(0, .885, 0), Vector3(.92, .03, .60), .008); for x: float in [-.40, .40]: for z: float in [-.23, .23]: pied(o, M.laiton, x, z, .06, .02)
+			for x: float in [-.22, .22]: o.pave(M.noir, Vector3(x, .40, .292), Vector3(.28, .28, .012), .01); o.pave(M.laiton if chef else M.inox, Vector3(x, .60, .325), Vector3(.36, .022, .022), .01)
+			for x: float in [-.29, 0., .29]: for z: float in [-.13, .13]: o.tour(M.fonte, Vector3(x, .90, z), [[.095, 0], [.105, .004], [.105, .016], [.075, .016], [.075, .004], [.03, .004], [.03, .018], [0, .018]], 24)
+			for k in 7: o.tour(M.laiton, Vector3(-.33 + k * .11, .78, .29), [[.024, 0], [.02, .024], [0, .026]], 16, 1, Basis(Vector3.RIGHT, PI / 2))
+			o.tour(M.laiton, Vector3(.29, .915, -.13), [[0, 0], [.09, 0], [.1, .02], [.1, .12], [.104, .125], [.095, .125], [.092, .02], [0, .01]], 32)
+			if chef: o.pave(M.inox, Vector3(0, 1.72, -.10), Vector3(.92, .10, .42), .015); o.pave(M.inox, Vector3(0, 1.92, -.19), Vector3(.40, .34, .22), .02); o.pave(M.inox, Vector3(0, 1.25, -.295), Vector3(.92, .72, .02), .004); o.pave(M.laiton, Vector3(0, 1.69, .115), Vector3(.86, .02, .02), .006); for k in 4: o.pave(M.fonte, Vector3(-.3 + k * .2, 1.58, .10), Vector3(.012, .16, .012), .003)
 		"evier":
 			o.pave(M.menthe, Vector3(0, .44, -.01), Vector3(1.44, .78, .54), .008); o.pave(M.clair, Vector3(0, .865, 0), Vector3(1.48, .04, .60), .012); o.pave(M.fonte, Vector3(0, .04, 0), Vector3(1.40, .08, .48), .004)
 			for k in 3: o.pave(M.menthe, Vector3(-.48 + k * .48, .48, .268), Vector3(.45, .66, .02), .008); o.pave(M.menthe, Vector3(-.48 + k * .48, .48, .276), Vector3(.33, .52, .012), .006); bouton(o, Vector3(-.33 + k * .48, .6, .28))
@@ -150,6 +170,11 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 		"douche":
 			o.pave(M.email, Vector3(0, .05, 0), Vector3(.80, .10, .80), .02); o.pave(M.verre, Vector3(-.39, 1.05, 0), Vector3(.012, 1.9, .78), .002); for z: float in [-.39, .39]: o.pave(M.inox, Vector3(-.39, 1.05, z), Vector3(.025, 1.92, .025), .006)
 			o.tour(M.inox, Vector3(.34, .9, -.1), [[.011, 0], [.011, 1.1], [0, 1.1]], 14); o.pave(M.inox, Vector3(.24, 2.0, -.1), Vector3(.22, .02, .02), .008); o.tour(M.inox, Vector3(.13, 1.95, -.1), [[0, 0], [.085, 0], [.08, .015], [.02, .035], [.012, .06]], 24); o.pave(M.inox, Vector3(.35, 1.05, -.1), Vector3(.05, .05, .16), .015); o.tour(M.inox, Vector3(-.39, 2.0, .39), [[.01, 0], [.01, .78], [0, .78]], 12, 1, Basis(Vector3.BACK, -PI / 2))
+		"douche_b", "douche_d":
+			var spa := id == "douche_d"; var sol: Material = M.pierre if spa else M.email; o.pave(sol, Vector3(0, .05, 0), Vector3(.80, .10, .80), .02); o.pave(M.verre, Vector3(-.39, 1.05, 0), Vector3(.012, 1.9, .78), .002); for z: float in [-.39, .39]: o.pave(M.laiton if spa else M.inox, Vector3(-.39, 1.05, z), Vector3(.025, 1.92, .025), .006)
+			var me: Material = M.laiton if spa else M.inox; o.pave(M.bleu if spa else M.inox, Vector3(.365, 1.1, -.05), Vector3(.05, 1.7, .26), .015); for k in 5: o.tour(me, Vector3(.335, .55 + k * .25, -.05), [[.034, 0], [.03, .018], [0, .02]], 18, 1, Basis(Vector3.BACK, PI / 2))
+			o.pave(me, Vector3(.18, 2.02, -.05), Vector3(.40, .025, .03), .008); o.pave(me, Vector3(0, 1.98, -.05), Vector3(.34, .03, .34), .01); o.pave(me, Vector3(-.39, 2.0, 0), Vector3(.02, .02, .78), .004)
+			if spa: o.pave(M.clair, Vector3(.10, .42, -.27), Vector3(.52, .04, .22), .01); for x: float in [-.10, .30]: o.pave(M.clair, Vector3(x, .25, -.27), Vector3(.04, .32, .20), .008)
 		"douche/rideau": o.nappe(M.voile, func(u: float, v: float) -> Vector3: return Vector3(-.39 + u * .79, 1.98 - v * 1.86, .405 + sin(u * TAU * 6) * .02 * (.6 + v * .6)), 80, 10, Vector2(2, 5))
 		"wc": o.tour(M.email, Vector3(0, 0, .02), [[0, 0], [.12, 0], [.115, .06], [.10, .16], [.14, .28], [.185, .37], [.19, .40], [.15, .40], [.12, .30], [0, .22]], 36); o.pave(M.email, Vector3(0, .62, -.24), Vector3(.40, .40, .18), .035); o.pave(M.email, Vector3(0, .84, -.24), Vector3(.43, .035, .21), .012); o.pave(M.email, Vector3(0, .30, -.17), Vector3(.22, .34, .2), .03); o.tour(M.clair, Vector3(0, .402, .02), [[.115, 0], [.195, 0], [.2, .012], [.19, .022], [.12, .022], [.115, 0]], 40); o.pave(M.clair, Vector3(0, .62, -.125), Vector3(.37, .40, .022), .01, 1, Basis(Vector3.RIGHT, -.12)); o.tour(M.inox, Vector3(0, .857, -.24), [[.025, 0], [.022, .012], [0, .014]], 18)
 		"lavabo": o.tour(M.email, Vector3.ZERO, [[0, 0], [.11, 0], [.10, .03], [.06, .1], [.055, .6], [.09, .72]], 28); o.pave(M.email, Vector3(0, .80, 0), Vector3(.56, .14, .42), .05); o.tour(M.gris, Vector3(0, .868, .02), [[0, 0], [.13, .002], [.15, .004]], 32); o.tour(M.inox, Vector3(0, .86, -.14), [[.018, 0], [.012, .02], [.01, .12], [0, .125]], 16); o.pave(M.inox, Vector3(0, .97, -.09), Vector3(.018, .016, .11), .006)
@@ -160,6 +185,15 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 			o.pave(M.drap, Vector3(0, .42, 0), Vector3(1.38, .22, 1.92), .07, 1, Basis(), .02); for x: float in [-.34, .34]: o.pave(M.drap, Vector3(x, .575, -.70), Vector3(.60, .13, .40), .06, 1, Basis(Vector3.RIGHT, .12), .05)
 		"lit/plat": o.pave(ton(c, M.edredon), Vector3(0, .505, .31), Vector3(1.52, .13, 1.34), .06, 1, Basis(), .03)
 		"lit/bosse": o.nappe(ton(c, M.edredon), func(u: float, v: float) -> Vector3: var x := -.78 + v * 1.56; var q := exp(-pow((x + .32) / .27, 4.)); var b := .575 + .28 * q * smoothstep(0., .12, 1. - u) - maxf(0., .06 - v) * 4. - maxf(0., v - .94) * 4.; return Vector3(x, b + sin(u * 9) * .006, -.34 + u * 1.32), 30, 44, Vector2(2, 2))
+		"lit_b", "lit_d":
+			var beau := id == "lit_d"; var bois: Material = M.noyer if beau else M.clair; o.pave(bois, Vector3(0, .24, 0), Vector3(1.62, .16, 2.02), .02); o.pave(M.drap, Vector3(0, .42, 0), Vector3(1.58, .24, 1.96), .08, 1, Basis(), .02); o.pave(bois, Vector3(0, .38, 1.02), Vector3(1.70, .55, .05), .02)
+			for x: float in [-.39, .39]: o.pave(M.drap, Vector3(x, .59, -.70), Vector3(.68, .15, .42), .07, 1, Basis(Vector3.RIGHT, .12), .05); o.pave(ton(c, M.edredon), Vector3(x, .66, -.52), Vector3(.46, .13, .30), .06, 1, Basis(Vector3.RIGHT, .3), .05)
+			if not beau: o.pave(bois, Vector3(0, .62, -1.01), Vector3(1.72, 1.1, .06), .025); for k in 4: o.pave(ton(c, M.edredon), Vector3(-.6 + k * .4, .80, -.965), Vector3(.38, .58, .07), .035)
+			else:
+				o.pave(bois, Vector3(0, .75, -1.01), Vector3(1.70, 1.35, .06), .025); for x: float in [-.80, .80]: for z: float in [-.99, 1.0]: o.tour(bois, Vector3(x, 0, z), [[0, 0], [.035, 0], [.045, .04], [.03, .2], [.045, .6], [.028, .7], [.028, 1.9], [.05, 1.98], [0, 2.0]], 18); o.tour(M.laiton, Vector3(x, 2.0, z), [[.02, 0], [.045, .04], [.02, .1], [0, .11]], 16)
+				for x: float in [-.80, .80]: o.pave(bois, Vector3(x, 1.97, 0), Vector3(.05, .06, 2.0), .008)
+				for z: float in [-.99, 1.0]: o.pave(bois, Vector3(0, 1.97, z), Vector3(1.6, .06, .05), .008)
+				for x: float in [-1., 1.]: o.nappe(M.voile, func(u: float, v: float) -> Vector3: return Vector3(x * (.80 + sin(u * TAU * 4) * .025), 1.95 - v * 1.75, -.97 + u * (.42 - .2 * sin(v * PI))), 40, 14, Vector2(1, 4))
 		"chevet": o.pave(M.noyer, Vector3(0, .27, 0), Vector3(.32, .50, .40), .01); o.pave(M.noyer, Vector3(0, .535, 0), Vector3(.35, .025, .44), .01); o.pave(M.noyer, Vector3(0, .38, .2), Vector3(.27, .16, .014), .004); bouton(o, Vector3(0, .38, .205))
 		"commode":
 			o.pave(M.noyer, Vector3(0, .44, 0), Vector3(.96, .74, .44), .01); o.pave(M.noyer, Vector3(0, .825, .005), Vector3(1.0, .03, .48), .01); for x: float in [-.42, .42]: for z: float in [-.17, .17]: pied(o, M.noyer, x, z, .09, .03)
@@ -340,6 +374,9 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 			o.pave(U.call(Color(.55, .46, .32), .9), Vector3(0, .66, 0), Vector3(.76, .05, .32), .01); o.pave(s.maison.eau(), Vector3(0, .84, 0), Vector3(.775, .33, .335), .003); o.pave(M.noir, Vector3(0, 1.055, 0), Vector3(.80, .035, .36), .008); o.pave(M.noir, Vector3(0, .64, 0), Vector3(.80, .02, .36), .005); var al := RandomNumberGenerator.new(); al.seed = 3
 			for k in 7: var fl: Material = U.call([Color(.95, .42, .08), Color(.92, .75, .15), Color(.2, .45, .85)][k % 3], .3); var q := Vector3(al.randf_range(-.30, .30), al.randf_range(.76, .96), al.randf_range(-.09, .10)); o.tour(fl, q, [[0, -.032], [.013, -.012], [.012, .008], [.002, .024], [.014, .040]], 12, 1, Basis(Vector3.BACK, PI / 2 * (1 if k % 2 else -1)))
 			for k in 9: s.feuille(o, M.feuille, Vector3(al.randf_range(-.34, .34), .68, al.randf_range(-.12, .02)), Vector3(al.randfn() * .1, 1, 0), al.randf_range(.12, .24), .025, .1)
+		"tele_b":
+			o.pave(M.noyer, Vector3(0, .24, 0), Vector3(1.28, .30, .40), .012); for x: float in [-.56, .56]: for z: float in [-.14, .14]: o.tour(M.laiton, Vector3(x, 0, z), [[.010, 0], [.016, .10]], 12)
+			o.pave(M.noir, Vector3(0, .41, 0), Vector3(.40, .03, .24), .01); o.pave(M.noir, Vector3(0, .46, -.02), Vector3(.10, .10, .05), .01); o.pave(M.noir, Vector3(0, .84, 0), Vector3(1.18, .70, .06), .015); o.pave(s.maison.ecran(), Vector3(0, .84, .032), Vector3(1.12, .64, .006), .003)
 		"tele":
 			o.pave(M.noyer, Vector3(0, .26, 0), Vector3(.98, .34, .40), .012); for x: float in [-.42, .42]: for z: float in [-.14, .14]: o.tour(M.noyer, Vector3(x, 0, z), [[.012, 0], [.02, .10]], 12)
 			o.pave(M.noir, Vector3(-.0, .70, -.02), Vector3(.72, .52, .34), .035); o.pave(M.noyer, Vector3(0, .70, .145), Vector3(.76, .55, .03), .012); o.pave(s.maison.ecran(), Vector3(-.07, .71, .163), Vector3(.52, .42, .012), .03); for k in 3: o.tour(M.laiton, Vector3(.29, .84 - k * .09, .16), [[.026, 0], [.024, .018], [0, .02]], 18, 1, Basis(Vector3.RIGHT, PI / 2))

@@ -64,7 +64,7 @@ func remplir() -> void:
 		_: for id: String in Meubles.C:
 			var q: Array = Meubles.C[id]; if q[5] != rayon: continue
 			var b := Meubles.bloque(id, partie.P.m); if b != "": carte(q[0], "À débloquer", "« %s »" % b, vue(id), acheter.bind(id), true); continue
-			carte(q[0], "%d ƒ" % q[1], "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
+			carte(q[0], "%d ƒ" % q[1], Meubles.GAMME[id][2] if Meubles.GAMME.has(id) else "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
 	teintes(); dire()
 func fini_() -> Button: var b := partie.touche("Terminer", fermer); b.theme_type_variation = "Actif"; return b
 func titre(t: String) -> void: var l := Label.new(); l.text = t.replace(" ", "\n"); l.theme_type_variation = "Titre"; l.add_theme_font_size_override("font_size", 15); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ligne.add_child(l)
@@ -243,7 +243,7 @@ func installer() -> void: # met la maison en accord avec la liste des meubles, s
 func decrire(k: String, m: Dictionary, g: MeshInstance3D) -> void: # comment on se sert de ce meuble
 	var p := Vector2(m.x, m.z); var r: float = m.r; var b := g.global_transform * g.get_aabb(); var accs := Meubles.acces(m.id, p, r); var bons := accs.filter(func(a: Vector2) -> bool: return salon.relie(a)); var a: Vector2 = accs[0] if bons.is_empty() else bons[0]; var plus := {type = m.id, g = g, accs = accs, isole = bons.is_empty()}; var face := atan2(p.x - a.x, p.y - a.y)
 	var au := func(x: float, z: float) -> Vector3: var q := p + Meubles.tourner(Vector2(x, z), r); return Vector3(q.x, 0, q.y)
-	match m.id:
+	match Meubles.famille(m.id):
 		"canape": plus.assise = [au.call(0, .04), r, -.06]
 		"bergere", "fauteuil": plus.assise = [au.call(0, 0), r, -.05]
 		"banc": plus.assise = [au.call(0, .02), r, -.05]

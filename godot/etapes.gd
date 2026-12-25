@@ -5,7 +5,7 @@ class_name Etapes extends RefCounted
 # En main : P.main = {k, l: [traces portees]}
 const NOMS := {assiette = "Assiette sale", plat = "Plat", livre = "Livre"}
 const POIDS := {assiette = 7., plat = 1., livre = 2.}
-const MOUS := ["canape", "bergere", "fauteuil", "banc"] # assises confortables
+const MOUS := ["canape", "canape_b", "bergere", "fauteuil", "banc"] # assises confortables
 const TABLES := ["ronde", "grande"]
 const PRIS := {table_b = [Vector3(-.36, .04, .2), Vector3(.32, .12, .13)], ronde = [Vector3(.08, .1, .17)]} # deja occupe par le modele : x, z, rayon
 const EVIER := .885
@@ -28,7 +28,7 @@ static func poser_sur(P_: Dictionary, t: Dictionary, id: String, l: Vector2, y: 
 	for q: Dictionary in P_.traces: n = maxi(n, int(q.n) + 1)
 	t.merge({n = n, u = 0, lx = 0., lz = 0., x = 1., y = 0., z = 1.}, true)
 	for m: Dictionary in P_.meubles:
-		if m.id == id:
+		if Meubles.famille(m.id) == id:
 			var p := Vector2(m.x, m.z) + Meubles.tourner(l, m.r); t.merge({u = int(m.u), lx = l.x, lz = l.y, x = p.x, y = y, z = p.y}, true); break
 	P_.traces.append(t)
 func salir(n: int) -> void: # de la vaisselle de plus pres de l'evier
@@ -86,7 +86,7 @@ func poser_pret(t: Dictionary, o: Dictionary, p: Vector2) -> void: # le plat att
 	var u := 0
 	for k: int in partie.amenager.poses: if is_same(partie.amenager.poses[k], o.get("g")): u = k
 	var m := meuble(u); if m.is_empty(): deposer(t, surface(p), p)
-	else: deposer(t, {u = u, p = Vector2(m.x, m.z) + Meubles.tourner(Vector2(.1, .1), m.r), y = .93 if m.id == "gaziniere" else o.boite.end.y}, p)
+	else: deposer(t, {u = u, p = Vector2(m.x, m.z) + Meubles.tourner(Vector2(.1, .1), m.r), y = .93 if Meubles.famille(m.id) == "gaziniere" else o.boite.end.y}, p)
 	montrer()
 func reserve() -> String: return partie.act.get("lieu", "") if partie.act.get("siege", false) else "" # le siege ou le personnage va
 func marche(de: Vector2, o: Dictionary) -> float: # longueur du trajet
@@ -101,7 +101,7 @@ func siege(de: Vector2, note: Callable) -> String: # le meilleur siege libre ; n
 		var n: float = note.call(o); if n >= 1e8: continue
 		n += marche(de, o); if n < m: m = n; b = k
 	return b if m < 25. else ""
-func confort(o: Dictionary) -> float: return 0. if o.type in ["canape", "bergere", "fauteuil"] else (3. if o.type == "banc" else 2.)
+func confort(o: Dictionary) -> float: return 0. if o.type in ["canape", "canape_b", "bergere", "fauteuil"] else (3. if o.type == "banc" else 2.)
 func ou(p: Vector2) -> int: return Plan.ou(salon.plan.T, p)
 func voit(o: Dictionary, ecran: Dictionary) -> float: # ce siege fait-il face a l'ecran ?
 	var p := Vector2(o.assise[0].x, o.assise[0].z); var c: Vector3 = ecran.boite.get_center(); var d := Vector2(c.x, c.z) - p; var l := d.length()
@@ -254,7 +254,7 @@ func allumer(on: bool, o := {}) -> void: # l'ecran eclaire la piece pendant qu'o
 		return
 	if tele: return
 	tele = Node3D.new(); var l := OmniLight3D.new(); l.light_color = Color(.62, .78, 1.); l.omni_range = 2.8; l.light_bake_mode = Light3D.BAKE_DISABLED; l.position = Vector3(-.07, .75, .5); tele.add_child(l)
-	var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(.46, .36); q.mesh = pl; q.material_override = salon.maison.lueur(Color(.1, .12, .14), 1.6); q.position = Vector3(-.07, .71, .1725); q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; tele.add_child(q); o.g.add_child(tele)
+	var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(.46, .36); q.mesh = pl; q.material_override = salon.maison.lueur(Color(.1, .12, .14), 1.6); q.position = Vector3(-.07, .71, .1725); if o.get("type", "") == "tele_b": pl.size = Vector2(1.1, .62); q.position = Vector3(0, .84, .042); q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; tele.add_child(q); o.g.add_child(tele)
 
 # ---------- enchainement ----------
 func preparer(act: Dictionary) -> bool: # vrai si l'action se fait en plusieurs etapes

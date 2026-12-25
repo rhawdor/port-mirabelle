@@ -67,11 +67,13 @@ func appels() -> Array: # ce que propose le telephone
 	return l
 func accord(id: String) -> bool:
 	if besoin() == id or id == "odette": return true
+	if partie.relations.froid(id): return false
+	if partie.relations.couple(id): return true
 	var a: int = partie.amis_(id); return a > -20 and randf() < clampf(.65 + a / 80., .2, 1.)
 func inviter(id: String) -> void:
 	if refus(id) != "": return
 	if besoin() != id and pris(id) != "": partie.toast(pris(id)); noter(id, "occupe"); return
-	if not accord(id): e(id).revoir = t() + 120.; partie.toast("%s ne peut pas venir pour l’instant." % nom(id)); noter(id, "decline"); return
+	if not accord(id): e(id).revoir = t() + 120.; partie.toast("%s %s." % [nom(id), "te fait la tête : des excuses, d’abord" if partie.relations.froid(id) else "ne peut pas venir pour l’instant"]); noter(id, "decline"); return
 	var d := randf_range(TRAJET[0], TRAJET[1]); e(id).merge({ou = "vient", motif = "invite", fin = t() + d}, true); if salon.voisins[id].absent: attendre_dehors(id)
 	noter(id, "invite"); partie.toast(("%s saute dans le bateau : une petite demi-heure." if partie.sur_ile() and not insulaire(id) else "%s arrive dans une demi-heure environ.") % nom(id), true)
 func attendre_dehors(id: String) -> void: salon.voisins[id].position = Vector3(60, 0, 60 + 3 * Voisin.QUI.keys().find(id))
@@ -131,8 +133,8 @@ func suivre() -> void: # a chaque image : qui part, qui vient
 	if partie.jourN() != int(V.jour) and h >= 8.25 and h < 10. and salon.voisins.has("odette") and not loin("odette") and accueille: V.jour = partie.jourN(); if partie.jourN() % 7 in CAFE: envoyer("odette", "cafe"); return
 	if T >= V.imprevu and accueille:
 		if h < 10. or h >= 19.: V.imprevu = T + 30.; return
-		var l: Array = parmi([""]).filter(func(k: String) -> bool: return k != "odette" and pris(k) == "" and partie.amis_(k) > -10); if l.is_empty(): V.imprevu = T + 60.; return
-		var poids := l.map(func(k: String) -> float: return 12. + partie.amis_(k)); var x: float = randf() * poids.reduce(func(a: float, c: float) -> float: return a + c); var id: String = l[-1]
+		var l: Array = parmi([""]).filter(func(k: String) -> bool: return k != "odette" and pris(k) == "" and partie.amis_(k) > -10 and not partie.relations.froid(k)); if l.is_empty(): V.imprevu = T + 60.; return
+		var poids := l.map(func(k: String) -> float: return 12. + partie.amis_(k) + partie.relations.coeur(k)); var x: float = randf() * poids.reduce(func(a: float, c: float) -> float: return a + c); var id: String = l[-1]
 		for i in l.size(): x -= poids[i]; if x <= 0.: id = l[i]; break
 		if randf() < .05 + maxf(0., partie.amis_(id)) / 200.: V.imprevu = T + randf_range(2880., 4320.); envoyer(id, "imprevu")
 		else: V.imprevu = T + 60.
