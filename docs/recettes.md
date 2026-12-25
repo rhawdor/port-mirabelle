@@ -29,7 +29,7 @@ Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et
 `Caractere.TRAITS` (perte des besoins, talents), `FEMININ`, `ENVIES`, et son action propre dans `plus()`.
 
 ## Une phrase entre voisins
-`Tons.ENTRE["gus|lila"]` (noms dans l’ordre alphabétique) : `bien` et `mal`. `Tons.recenser` la déclare pour les voix ; `--pvie` signale les phrases sans voix.
+`Tons.ENTRE["gus|lila"]` (noms dans l’ordre alphabétique) : `bien` et `mal`. `Tons.recenser` la déclare pour les voix ; `--pvie` signale les phrases sans voix. Les enregistrer : `outils/voix.py` (mode d’emploi en tête du fichier).
 
 ## Une mission
 `MISSIONS`, `faits()` (cases cochées) et `but_()` (cible du repère) dans `partie.gd` ; textes dans `histoire.gd` ou `chapitre2.gd`. L'ordre compte : `Partie.CH2` est l'indice de la première mission du chapitre deux.
