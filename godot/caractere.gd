@@ -8,7 +8,7 @@ const TRAITS := { # nom, ce que cela change ; perte : vitesse a laquelle un beso
 	solitaire = {nom = "Solitaire", dit = "Se passe longtemps de compagnie. À partir de deux invités, compte les minutes.", perte = {social = .5}},
 	fetard = {nom = "Fêtard", dit = "Adore une maison pleine. Supporte mal le silence.", perte = {social = 1.4}},
 	paresseux = {nom = "Paresseux", dit = "Un rien suffit à son confort et à son bonheur. L’énergie, elle, fond.", perte = {energie = 1.2, confort = .6, fun = .85}},
-	bricoleur = {nom = "Bricoleur", dit = "Apprend vite la mécanique, répare mieux, et tout casse moins. Cuisine comme il soude.", talent = {mecanique = 1.35, cuisine = .8}},
+	bricoleur = {nom = "Bricoleur", dit = "Apprend vite la mécanique, répare mieux, et tout casse moins. Cuisine comme on soude.", talent = {mecanique = 1.35, cuisine = .8}},
 	charmeur = {nom = "Charmeur", dit = "Les mots doux lui viennent tout seuls. Remarque un cheveu de travers à dix mètres.", perte = {hygiene = 1.15}, talent = {charisme = 1.35}}}
 const FEMININ := {gourmand = "Gourmande", farceur = "Farceuse", fetard = "Fêtarde", paresseux = "Paresseuse", bricoleur = "Bricoleuse", charmeur = "Charmeuse"}
 const ENVIES := { # laisse a lui-meme, il fait cela
@@ -64,6 +64,7 @@ func montrer() -> void:
 	for k: String in TRAITS:
 		var b := partie.touche(nom(k) + "\n" + TRAITS[k].dit, basculer.bind(k)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size = Vector2(400, 66); b.add_theme_font_size_override("font_size", 14); if k in choisis: b.theme_type_variation = "Actif"
 		b.disabled = CONTRAIRES.get(k, "") in choisis; g.add_child(b)
+	if fini: c.choix.get_child(0).theme_type_variation = "Actif"
 	c.ajouter(g); c.panneau.reset_size()
 func basculer(k: String) -> void:
 	if k in choisis: choisis.erase(k)

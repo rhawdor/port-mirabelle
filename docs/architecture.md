@@ -16,6 +16,9 @@
 | `visites.gd` | qui vient à la maison, quand et pourquoi |
 | `voisin.gd`, `humain.gd`, `galerie.gd` | un voisin autonome ; le corps ; personnages prêts à l'emploi |
 | `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes |
+| `relations.gd`, `tons.gd` | froid, flirt, couple, jalousie, farces, entente des voisins entre eux ; et leurs textes |
+| `caractere.gd` | deux traits du joueur : besoins, moral, talents, envies |
+| `imprevus.gd`, `carte.gd` | événements avec un choix ; la carte à choix au milieu de l’écran (`Partie.bloque`) |
 | `sons.gd`, `style.gd`, `mobile.gd`, `qualite.gd`, `moule.gd` | sons ; habillage et icônes ; tactile ; qualité ; géométrie |
 
 ## Ordre de démarrage (`salon._ready`)
@@ -23,7 +26,7 @@
 Donc : dans `batir`, ni murs ni chemins n'existent encore ; `amenager.installer` vide `murs[*].plus`, accrocher un décor à un mur se fait après lui.
 
 ## État sauvegardé
-`partie.P` (dictionnaire, défauts dans `Partie.neuve()`) : `t` minutes écoulées, `m` mission, `f` drapeaux libres, `b` besoins, `comp`, `argent`, `job`, `meubles`, `maison` (données de `Plan`), `traces`, `casse`, `flaques`, `vis` (visites), `lieu` (`port`/`ile`), `ailleurs`, `sortie`.
+`partie.P` (dictionnaire, défauts dans `Partie.neuve()`) : `t` minutes écoulées, `m` mission, `f` drapeaux libres, `b` besoins, `comp`, `argent`, `job`, `meubles`, `maison` (données de `Plan`), `traces`, `casse`, `flaques`, `vis` (visites), `lieu` (`port`/`ile`), `ailleurs`, `sortie`, `traits`, `liens` (`entre`, `froid`, `coeur`, `couple`, `jour` : délais), `imprevu` (`prochain`, `vus`).
 Amitiés et conversations entendues : `causerie.S.rel`, `.vu`, `.su`. Fichier : `user://partie….json`.
 1 seconde réelle = 1 minute de jeu. `P.t / 1440` = jour, jour % 7 : 0 est lundi.
 

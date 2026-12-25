@@ -14,11 +14,22 @@ Maison : `Partie.actions` (par rôle) ou `Partie.meuble` (par identifiant de meu
 `[texte, effet, impossible]` dans `Partie.extras` (histoire), `Visites.boutons` (maison) ou `Ville.boutons` (ville). Faire parler : `causerie.dire([["moi", …], ["gus", …]], fin)` ; amitié : `causerie.lien(n)`.
 
 ## Un voisin
-`Voisin.QUI`, puis la même clé dans `Visites.EMPLOI`, `Ville.JOURNEES`, `Ville.CADEAU`, `Ville.VERRE`, `Dialogues.*`, `Causerie.ENTREE` et `SECRET`. Chercher `lila` dans tout le code pour ne rien oublier. `EMPLOI` (quand il refuse de venir) doit tomber quand `JOURNEES` le met sur son lieu de travail : l'essai le vérifie.
+`Voisin.QUI`, puis la même clé dans `Visites.EMPLOI`, `Ville.JOURNEES`, `Ville.CADEAU`, `Ville.VERRE`, `Dialogues.*`, `Causerie.ENTREE` et `SECRET`, `Tons.*`. Chercher `lila` dans tout le code pour ne rien oublier. `EMPLOI` (quand il refuse de venir) doit tomber quand `JOURNEES` le met sur son lieu de travail : l'essai le vérifie.
 Un simple figurant : `Galerie.personne("moussa")` dans `Ville.peupler`.
 
 ## Un meuble
 `Meubles.C` (le format est en tête du fichier), le modèle dans `meubles.gd`, l'usage dans `Partie.meuble`. Meuble rare : `DEBLOQUE`. Essais : `--pmeubles`, `--pchapitre2`.
+
+Version supérieure d’un meuble : `Meubles.GAMME` (meuble de base, niveau, avantage affiché), même `role`, et l’effet dans `Partie.actions` par `gamme(id)`. Comparer avec `Meubles.famille(m.id)`, jamais `m.id == "lit"`.
+
+## Un imprévu
+Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et ses choix dans `histoire()` : `[texte, effet qui rend ce qui s’est passé, raison du refus]`. L’essai `--pvie` joue chaque choix.
+
+## Un trait de caractère
+`Caractere.TRAITS` (perte des besoins, talents), `FEMININ`, `ENVIES`, et son action propre dans `plus()`.
+
+## Une phrase entre voisins
+`Tons.ENTRE["gus|lila"]` (noms dans l’ordre alphabétique) : `bien` et `mal`. `Tons.recenser` la déclare pour les voix ; `--pvie` signale les phrases sans voix.
 
 ## Une mission
 `MISSIONS`, `faits()` (cases cochées) et `but_()` (cible du repère) dans `partie.gd` ; textes dans `histoire.gd` ou `chapitre2.gd`. L'ordre compte : `Partie.CH2` est l'indice de la première mission du chapitre deux.
