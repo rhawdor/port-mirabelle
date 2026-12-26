@@ -17,7 +17,7 @@ func bouton(t: String, f: Callable) -> Button:
 	var b := partie.touche(t, f); b.alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_font_size_override("font_size", 17); b.custom_minimum_size.y = 42; if t in ["Reprendre", "Oui"]: b.theme_type_variation = "Actif"
 	corps.add_child(b); return b
 func accueil() -> void:
-	vider("Menu"); texte("Ta partie s’enregistre aussi toute seule, et quand tu quittes."); bouton("Reprendre", fermer); bouton("Sauvegarder", emplacements.bind(true)); bouton("Charger une partie", emplacements.bind(false)); bouton("Volume des sons", volumes); bouton("Réglages de la caméra", reglages); bouton("Qualité graphique", qualites)
+	vider("Menu"); texte("Ta partie s’enregistre aussi toute seule, et quand tu quittes."); bouton("Reprendre", fermer); bouton("Sauvegarder", emplacements.bind(true)); bouton("Charger une partie", emplacements.bind(false)); bouton("Difficulté : " + partie.defi.n().nom.to_lower(), difficulte); bouton("Volume des sons", volumes); bouton("Réglages de la caméra", reglages); bouton("Qualité graphique", qualites)
 	bouton("Modifier le personnage", func() -> void: partie.sauver(); partir("res://createur.tscn")); bouton("Nouvelle partie", nouvelle); bouton("Menu principal", func() -> void: partie.sauver(); partir("res://titre.tscn"))
 	if not OS.has_feature("ios"): bouton("Enregistrer et quitter", func() -> void: partie.sauver(); get_tree().quit())
 static func lire(n: int) -> Dictionary:
@@ -54,6 +54,12 @@ func partir(scene: String) -> void: partie.actif = false; Engine.time_scale = 1.
 func confirmer(t: String, oui: Callable, non: Callable) -> void: vider(t); bouton("Oui", oui); bouton("Non", non)
 func nouvelle() -> void:
 	confirmer("Commencer une nouvelle partie ?", func() -> void: partie.sauver(); Createur.neuve = true; partir("res://createur.tscn"), accueil); texte("La partie en cours sera gardée dans « Secours ».")
+func difficulte() -> void:
+	vider("Difficulté"); texte("Tu peux en changer à tout moment.")
+	for k in Defi.NIVEAUX.size():
+		var b := bouton(Defi.NIVEAUX[k].nom, func() -> void: partie.P.defi = k; partie.sauver(); difficulte()); if k == int(partie.P.defi): b.theme_type_variation = "Actif"
+		texte(Defi.NIVEAUX[k].dit)
+	bouton("Retour", accueil)
 func glissieres(l: Array, mx: float) -> void:
 	for q: Array in l:
 		var h := HBoxContainer.new(); corps.add_child(h); var t := Label.new(); t.text = q[1]; t.custom_minimum_size.x = 220; h.add_child(t); var s := HSlider.new(); s.min_value = q[2]; s.max_value = mx; s.step = .05; s.value = salon.sens[q[0]]; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.focus_mode = Control.FOCUS_NONE; if Mobile.actif(): s.custom_minimum_size.y = 40

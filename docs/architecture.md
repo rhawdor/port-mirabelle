@@ -15,7 +15,17 @@
 | `habits.gd` | pyjama, tenue de douche, carrelage flou, vapeur |
 | `visites.gd` | qui vient à la maison, quand et pourquoi |
 | `voisin.gd`, `humain.gd`, `galerie.gd` | un voisin autonome ; le corps ; personnages prêts à l'emploi |
-| `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes |
+| `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes ; l’horloge y est arrêtée, chaque réplique coûte `REPLIQUE` minutes (`ecouler`) |
+| `relations.gd`, `tons.gd` | froid, flirt, couple, jalousie, farces, entente des voisins entre eux ; et leurs textes |
+| `jeux.gd` | meubles à plusieurs (baby-foot, échecs, bar, cheminée), potager, établi ; `suivre` conduit le voisin qui joue |
+| `caractere.gd` | deux traits du joueur : besoins, moral, talents, envies |
+| `imprevus.gd`, `carte.gd` | événements avec un choix ; la carte à choix au milieu de l’écran (`Partie.bloque`) |
+| `defi.gd` | les trois difficultés (`Defi.NIVEAUX`, `P.defi`) : usure des besoins, factures, moral minimal pour les efforts, amitiés qui s’usent |
+| `envies.gd` | défi du jour et deux envies sous la mission, étoiles, avantages durables ; `acte` est appelé à chaque action finie, `gagne` à chaque gain |
+| `service.gd` | une décision à prendre pendant le travail, tous les 6 à 10 jours (elle repousse les imprévus) |
+| `saisons.gd` | saisons de sept jours, pluie et neige déduites du jour (rien à sauver), anniversaires, couleurs du jardin |
+| `foyer.gd` | vivre à deux : emménager, se marier, corvées, reproches, dormir côte à côte (`P.foyer`) |
+| `chat.gd` | le chat : modèle, promenades, actions, bêtises (`P.chat`, vide sans chat) |
 | `sons.gd`, `style.gd`, `mobile.gd`, `qualite.gd`, `moule.gd` | sons ; habillage et icônes ; tactile ; qualité ; géométrie |
 
 ## Ordre de démarrage (`salon._ready`)
@@ -23,7 +33,7 @@
 Donc : dans `batir`, ni murs ni chemins n'existent encore ; `amenager.installer` vide `murs[*].plus`, accrocher un décor à un mur se fait après lui.
 
 ## État sauvegardé
-`partie.P` (dictionnaire, défauts dans `Partie.neuve()`) : `t` minutes écoulées, `m` mission, `f` drapeaux libres, `b` besoins, `comp`, `argent`, `job`, `meubles`, `maison` (données de `Plan`), `traces`, `casse`, `flaques`, `vis` (visites), `lieu` (`port`/`ile`), `ailleurs`, `sortie`.
+`partie.P` (dictionnaire, défauts dans `Partie.neuve()`) : `t` minutes écoulées, `m` mission, `f` drapeaux libres, `b` besoins, `comp`, `argent`, `job`, `meubles`, `maison` (données de `Plan`), `traces`, `casse`, `flaques`, `vis` (visites), `lieu` (`port`/`ile`), `ailleurs`, `sortie`, `traits`, `liens` (`entre`, `froid`, `coeur`, `couple`, `jour` : délais), `imprevu` (`prochain`, `vus`).
 Amitiés et conversations entendues : `causerie.S.rel`, `.vu`, `.su`. Fichier : `user://partie….json`.
 1 seconde réelle = 1 minute de jeu. `P.t / 1440` = jour, jour % 7 : 0 est lundi.
 

@@ -9,6 +9,13 @@ Un jeu de simulation de vie avec une histoire. Tu hérites de la maison d'Odette
 - Une ville à parcourir en taxi : la place, le bistrot, et les voisins chez eux
 - Un chapitre trois où Basile, l’ancien gardien de l’île, débarque : un nouveau voisin, la pêche et son carnet, des confitures, et un bal sur le quai
 - Huit besoins à surveiller, trois compétences, un métier, des pannes et des factures
+- Des voisins qui s’entendent, se disputent, boudent ou tombent amoureux, et deux traits de caractère à choisir
+- Des imprévus : raton laveur, cambrioleur poli, fête surprise, et toujours un choix à faire
+- Trois difficultés, un défi par jour, des envies et des étoiles à échanger contre des avantages durables
+- La vie à deux, mariage et corvées compris
+- Des saisons, de la pluie, de la neige, des anniversaires à ne pas oublier
+- Un chat, qui a des opinions
+- Des meubles pour s’occuper à plusieurs : baby-foot, échecs, bar, cheminée, et un potager à arroser
 - Un éditeur de maison : murs, portes, fenêtres, papiers peints, sols et une soixantaine de meubles
 - Des dialogues en français, avec des voix
 - Des personnages prêts à jouer, que l'on peut ajuster

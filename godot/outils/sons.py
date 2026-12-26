@@ -138,6 +138,14 @@ def mer():
     s = 17.; b = bas(bruit(s), 700); h = haut(bruit(s), 1800); o = []
     for i in range(len(b)): t = i / R; a = (.5 + .5 * sin(TAU * t / 8)) ** 2; c = (.5 + .5 * sin(TAU * t / 5.33 + 1)) ** 3; o.append(b[i] * (.35 + a) + h[i] * .10 * (a + c))
     return boucle(o, 1.)
+def pluie(): # un souffle, et des gouttes sur le toit
+    s = 6.; b = bande(bruit(s), 2600, .5); g = bas(bruit(s), 500); o = [x * .5 + y * .5 for x, y in zip(b, g)]
+    for _ in range(420): poser(o, env(bande(bruit(.03), random.uniform(1500, 5000), 1.5), .0005, .006), random.uniform(0, s - .05), random.uniform(.2, .9))
+    return boucle(o, .8)
+def miaou():
+    s = .75; ph = 0.; o = []
+    for i in range(int(s * R)): t = i / R / s; ph += TAU * (520 + 260 * sin(math.pi * min(1, t * 1.25)) - 120 * t) / R; f = 900 + 1500 * sin(math.pi * t) ** 2; o.append(sum(math.sin(ph * k) / k * exp(-((ph and (520 * k) - f) / 900) ** 2) for k in range(1, 9)) * sin(math.pi * t) ** .6)
+    return o
 # ---------- voix en charabia : source vocale puis trois resonances ----------
 VOY = {'a': (750, 1250, 2500), 'e': (480, 1850, 2550), 'i': (300, 2250, 3000), 'o': (460, 850, 2450), 'u': (320, 780, 2250), 'n': (560, 1450, 2450)}
 SYL = ['ma', 'bo', 'li', 'tu', 'pe', 'na', 'go', 'vi', 'da', 'zu', 'fo', 'ke', 'ra', 'plo', 'chi', 'mon']
@@ -223,13 +231,13 @@ def piste(nom):
     e = int(.13 * M); w = o[:]; 
     for i in range(N): w[i] = o[i] + .22 * o[i - e] + .10 * o[i - int(e * 1.73)] # petite piece
     return w
-SONS = {'porte': porte, 'porte_ferme': porte_ferme, 'douche': lambda: eau(5200, 500), 'eau': lambda: eau(3000, 900), 'chasse': chasse, 'cuisson': cuisson, 'machine': machine, 'page': page, 'papier': papier, 'mange': mange, 'couverts': couverts, 'outils': outils, 'feuilles': feuilles, 'pelle': pelle, 'ronfle': ronfle, 'telephone': telephone, 'sonnette': sonnette, 'alarme': alarme, 'feu': feu, 'frigo': frigo, 'gresil': gresil, 'fantome': fantome, 'oiseaux': oiseaux, 'grillons': grillons, 'mer': mer,
+SONS = {'porte': porte, 'porte_ferme': porte_ferme, 'douche': lambda: eau(5200, 500), 'eau': lambda: eau(3000, 900), 'chasse': chasse, 'cuisson': cuisson, 'machine': machine, 'page': page, 'papier': papier, 'mange': mange, 'couverts': couverts, 'outils': outils, 'feuilles': feuilles, 'pelle': pelle, 'ronfle': ronfle, 'telephone': telephone, 'sonnette': sonnette, 'alarme': alarme, 'feu': feu, 'frigo': frigo, 'gresil': gresil, 'fantome': fantome, 'oiseaux': oiseaux, 'grillons': grillons, 'mer': mer, 'pluie': pluie, 'miaou': miaou,
     'clic': lambda: choc([(1900, .5), (3100, .2)], .03, .2, .06), 'survol': lambda: ton(1500, .03, .008), 'bien': lambda: notes([(76, 0), (81, .09)], .6), 'mal': lambda: notes([(62, 0), (57, .14)], .7, ((1, 1), (3, .2)), .2), 'argent': lambda: somme([(couverts()[:int(.3 * R)], 0), (notes([(88, 0), (93, .07), (100, .14)], .8), .05)], .9), 'mission': lambda: notes([(67, 0), (72, .13), (76, .26), (79, .39), (84, .56), (76, .56), (79, .56)], 2.2, d=.5), 'niveau': lambda: notes([(72, 0), (79, .1), (84, .2)], 1.1, d=.35), 'avis': lambda: notes([(74, 0)], .4, d=.12), 'souci': lambda: notes([(66, 0), (66, .16), (60, .32)], 1., ((1, 1), (2, .4), (3, .2)), .16)}
 for _s in ('bois', 'carreau', 'herbe'):
     for _k in range(4): SONS['pas_%s%d' % (_s, _k)] = (lambda s=_s, k=_k: pas(s, k))
 for _v in VOIX: SONS['voix_' + _v] = (lambda v=_v: paroles(v))
 for _p in ('fond', 'bossa', 'valse', 'nuit'): SONS['musique_' + _p] = (lambda p=_p: piste(p))
-BOUCLES = ('douche', 'eau', 'cuisson', 'feu', 'frigo', 'gresil', 'oiseaux', 'grillons', 'mer')
+BOUCLES = ('douche', 'eau', 'cuisson', 'feu', 'frigo', 'gresil', 'oiseaux', 'grillons', 'mer', 'pluie')
 def faire(n):
     random.seed(zlib.crc32(n.encode())); x = SONS[n](); m = sum(x) / len(x); x = [v - m for v in x]; c = max(map(abs, x)); r = M if n.startswith('musique') else R; g = .86 / c
     if not n.startswith('musique') and n not in BOUCLES:
