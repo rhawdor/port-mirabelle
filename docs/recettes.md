@@ -22,6 +22,10 @@ Un simple figurant : `Galerie.personne("moussa")` dans `Ville.peupler`.
 
 Version supérieure d’un meuble : `Meubles.GAMME` (meuble de base, niveau, avantage affiché), même rayon et même `role`, juste après le meuble de base (le catalogue suit cet ordre), et l’effet dans `Partie.actions` par `gamme(id)`. Comparer avec `Meubles.famille(m.id)`, jamais `m.id == "lit"`.
 
+Meuble à plusieurs : `Jeux.actions` avec `a_deux(...)`, une action par invité présent (clé `avec`) ; répliques dans `Jeux.DIT`, avantage affiché dans `Meubles.USAGE`.
+
+Couleurs : ajouter l’identifiant à `Meubles.MATIERES` sous la matière de `M` à remplacer (`noyer` et `clair` : bois ; `laiton` : métaux ; les autres : laques), ou à `TEINTABLES` pour un tissu. Le dessin ne change pas : la matière est échangée le temps du dessin, il doit donc bien prendre sa couleur dans `M`. `--pvie` vérifie que chaque couleur se voit.
+
 ## Un imprévu
 Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et ses choix dans `histoire()` : `[texte, effet qui rend ce qui s’est passé, raison du refus]`. L’essai `--pvie` joue chaque choix.
 
@@ -35,7 +39,7 @@ Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et
 `MISSIONS`, `faits()` (cases cochées) et `but_()` (cible du repère) dans `partie.gd` ; textes dans `histoire.gd` ou `chapitre2.gd`. L'ordre compte : `Partie.CH2` est l'indice de la première mission du chapitre deux.
 
 ## Une réplique
-La déclarer dans `outils/repliques.gd`. Sans enregistrement dans `voix/`, le jeu emploie un charabia : ce n'est pas une erreur. `voix.py`, qui les fabrique, n'est pas dans le dépôt.
+La déclarer dans `outils/repliques.gd`. Sans enregistrement dans `voix/`, le jeu emploie un charabia : l’enregistrer avec `outils/voix.py`.
 
 ## Un geste
 Une ligne dans `Humain.GESTES`, puis `pose = "nom"` (debout) ou `geste = "nom"` (assis) dans l'action. Contrôle : `outils/essayer.sh --image "--pgestes"`.

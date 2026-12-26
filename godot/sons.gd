@@ -52,6 +52,9 @@ func debut(id: String, nom: String) -> void:
 	elif nom == "Peindre un tableau": a = ["page", false, -14, "papier"]
 	elif nom == "Observer les poissons": a = ["eau", true, -24, ""]
 	elif nom == "Faire des grillades": a = ["cuisson", true, -7, "couverts"]
+	elif nom == "Faire une flambée" or nom.begins_with("Regarder le feu"): a = ["feu", true, -17, ""]
+	elif nom.begins_with("Bricoler"): a = ["outils", false, -9, ""]
+	elif nom in ["Se servir un verre", "Offrir une tournée"]: a = ["", false, 0, "couverts"]
 	elif nom.begins_with("Arroser"): a = ["eau", true, -15, ""]
 	elif nom == "Travailler": a = ["", false, 0, ""]
 	elif nom == "Se parler avec assurance": a = ["", false, 0, ""]; salon.voix("moi", "Regarde-toi. Tu es formidable. Enfin, tu es là.")
@@ -78,7 +81,7 @@ func _process(dt: float) -> void:
 	if nuit: tenir("nuit", "grillons", Vector3.INF, -25, "ambiance"); lacher("jour")
 	else: tenir("jour", "oiseaux", Vector3.INF, -21, "ambiance"); lacher("nuit")
 	if P.feu.is_empty(): lacher("feu"); lacher("alarme")
-	else: tenir("feu", "feu", ou("gaziniere"), -2); tenir("alarme", "alarme", ou("gaziniere"), -17)
+	else: tenir("feu", "feu", ou(P.feu.get("ou", "gaziniere")), -2); tenir("alarme", "alarme", ou(P.feu.get("ou", "gaziniere")), -17)
 	# radio, sinon une musique discrete de temps en temps
 	var st := int(P.P.f.get("station", 0)); 
 	for i in STATIONS.size():

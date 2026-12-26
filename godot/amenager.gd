@@ -64,7 +64,7 @@ func remplir() -> void:
 		_: for id: String in Meubles.C:
 			var q: Array = Meubles.C[id]; if q[5] != rayon: continue
 			var b := Meubles.bloque(id, partie.P.m); if b != "": carte(q[0], "À débloquer", "« %s »" % b, vue(id), acheter.bind(id), true); continue
-			carte(q[0], "%d ƒ" % q[1], Meubles.GAMME[id][2] if Meubles.GAMME.has(id) else "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
+			carte(q[0], "%d ƒ" % q[1], Meubles.GAMME[id][2] if Meubles.GAMME.has(id) else Meubles.USAGE[id] if Meubles.USAGE.has(id) else "charme +%d" % q[3], vue(id), acheter.bind(id), A < q[1], main.get("id") == id)
 	teintes(); dire()
 func fini_() -> Button: var b := partie.touche("Terminer", fermer); b.theme_type_variation = "Actif"; return b
 func titre(t: String) -> void: var l := Label.new(); l.text = t.replace(" ", "\n"); l.theme_type_variation = "Titre"; l.add_theme_font_size_override("font_size", 15); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ligne.add_child(l)
@@ -102,7 +102,8 @@ func vue(id: String) -> Texture2D: # petite photo de l'objet
 func teintes() -> void: # pastilles de couleur selon ce qu'on tient
 	for c in nuances.get_children(): nuances.remove_child(c); c.queue_free()
 	var o := ouverture(); var genre: String = o.get("t", outil.get("k", ""))
-	if not main.is_empty() and main.id in Meubles.TEINTABLES: for k: String in Meubles.TEINTES: pastille(Meubles.TEINTES[k][0], Meubles.TEINTES[k][1], main.get("c", "") == k, teindre.bind(k))
+	if not main.is_empty() and not Meubles.nuancier(main.id).is_empty():
+		pastille("Couleur d’origine", Color(Style.CREME, .12), main.get("c", "") == "", teindre.bind(""), "×"); var N := Meubles.nuancier(main.id); for k: String in N: pastille(N[k][0], N[k][1], main.get("c", "") == k, teindre.bind(k))
 	elif genre != "":
 		var c: String = o.get("c", couleur); var arche: bool = o.get("s", outil.get("s", "")) == "arche"; for k: String in Plan.COULEURS: pastille(Plan.COULEURS[k][0], Plan.COULEURS[k][1], c == k, peindre.bind("c", k))
 		if genre == "f" and not arche: var x := VSeparator.new(); nuances.add_child(x); var r: String = o.get("r", tissu); for k: String in Plan.RIDEAUX: pastille("Rideaux : " + Plan.RIDEAUX[k][0] if k != "" else "Sans rideau", Plan.RIDEAUX[k][1], r == k, peindre.bind("r", k), "×" if k == "" else "≈")
@@ -215,7 +216,8 @@ func installer() -> void: # met la maison en accord avec la liste des meubles, s
 	var vus := {}; for m: Dictionary in L:
 		var u := int(m.u); var sig: String = m.id + m.get("c", ""); vus[u] = 1; var p := Vector2(m.x, m.z); var g := Meubles.genre(m.id)
 		if sigs.get(u) != sig:
-			oter(u); poses[u] = salon.meubles.modele(m.id, salon, m.get("c", "")); sigs[u] = sig; var l: OmniLight3D = salon.meubles.lumiere(m.id, poses[u])
+			oter(u); poses[u] = salon.meubles.modele(m.id, salon, m.get("c", "")); sigs[u] = sig; if m.id == "potager": partie.jeux.garnir(m, poses[u])
+			var l: OmniLight3D = salon.meubles.lumiere(m.id, poses[u])
 			if l: lumieres[u] = l; salon.lampes.append(l); l.light_energy = l.get_meta("e") if salon.allume else 0.; l.visible = salon.allume
 		var y := 0.; match g:
 			"plat": y = .003 + .001 * (u % 5) if not m.has("v") else 0.
@@ -254,6 +256,7 @@ func decrire(k: String, m: Dictionary, g: MeshInstance3D) -> void: # comment on 
 		"sabot": plus.assise = [au.call(-.34, 0) + Vector3(0, .2, 0), r + PI / 2, -.08]
 		"bain": plus.assise = [au.call(0, -.38), r, .02]
 		"piano": plus.assise = [au.call(0, .36), r + PI, -.02]
+		"echecs": plus.assise = [au.call(-.62, 0), r + PI / 2, -.085]; plus.face_a_face = [au.call(.62, 0), r - PI / 2, -.085]; plus.vis_a_vis = [.58, -.58].map(func(z: float) -> Vector2: return p + Meubles.tourner(Vector2(.62, z), r))
 		"lit": plus.merge({plat = g.get_meta("plat"), bosse = g.get_meta("bosse")})
 		"douche": plus.merge({rideau = g.get_meta("rideau"), dedans = au.call(-.02, -.01) + Vector3(0, .1, 0)})
 	salon.maison.objet(k, Meubles.C[m.id][0], b.get_center(), b.size, a, face, plus)

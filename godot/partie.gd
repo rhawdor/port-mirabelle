@@ -27,7 +27,7 @@ const DEBUT := [
 	{id = "gus", titre = "Le voisin ronchon", buts = ["Atteindre 35 d’amitié avec Gus", "Lui parler d’Odette"], prime = 120, fin = [["Gus", "Tiens. Elle m’avait confié cette enveloppe pour toi. Dépense pas tout en clous."], ["Régis Vautour", "Pardonnez l’intrusion. Odette me doit 450 florins de « taxe de vue sur mer ». Sans paiement, cette maison devient un parking à trottinettes."], ["Régis Vautour", "Vous avez cinq jours. Avec un peu de charisme, on pourrait presque s’entendre."]]},
 	{id = "taxe", titre = "La taxe Vautour", buts = ["Payer Régis, ou négocier (charisme niveau 2)"], fin = [["", "Vautour s’éloigne en sifflotant. Au village, on commence à parler de toi."], ["", "Lila t’observe du coin de l’œil. Elle ne se confie qu’aux gens qui ont fait leurs preuves ici."]]},
 	{id = "promo", titre = "Faire ses preuves", buts = ["Obtenir une promotion : bon moral au travail et compétence du métier"], prime = 60, fin = [["Lila", "Une promotion ? Alors c’est officiel, tu restes. Tant mieux : la nuit, je capte quelque chose de bizarre."], ["Lila", "Je te raconterai ça chez toi. Mais pas dans ce décor, on dirait une salle d’attente. Arrange un peu la maison !"]]}]
-var salon: Node3D; var P := neuve(); var file: Array[Dictionary] = []; var act := {}; var vitesse := 1; var oisif := 0.; var simule := false; var actif := true; var journal := []; var etapes := Etapes.new(self); var caractere := Caractere.new(self); var relations := Relations.new(self); var imprevus := Imprevus.new(self); var carte := Carte.new() # etapes : aller, prendre, s'asseoir, laisser
+var salon: Node3D; var P := neuve(); var file: Array[Dictionary] = []; var act := {}; var vitesse := 1; var oisif := 0.; var simule := false; var actif := true; var journal := []; var etapes := Etapes.new(self); var caractere := Caractere.new(self); var relations := Relations.new(self); var imprevus := Imprevus.new(self); var jeux := Jeux.new(self); var carte := Carte.new() # etapes : aller, prendre, s'asseoir, laisser
 static func neuve() -> Dictionary: return {t = 600., m = 0, f = {}, b = {faim = 34., energie = 58., vessie = 38., hygiene = 22., confort = 30., fun = 45., social = 34., decor = 50.}, comp = {cuisine = 0., mecanique = 0., charisme = 0.}, argent = 60, job = {}, facture = {}, jour = 0, casse = {}, flaques = {}, vaisselle = 0, traces = [], main = {}, plat = 0., jeune = 0., pos = [], meubles = Meubles.depart(), maison = Plan.neuf(), deco = 1, mieux = {}, uid = 0, feu = {}, vis = {}, lieu = "port", ailleurs = {}, sortie = {}, traits = [], liens = {entre = {}, froid = {}, coeur = {}, couple = "", jour = {}}, imprevu = {}} # ailleurs : l'autre maison, telle qu'on l'a laissee ; sortie : voir ville.gd
 func lire(o: Variant) -> void: # une sauvegarde incomplete garde les valeurs de depart
 	if o is Dictionary: for k: String in P: if o.has(k):
@@ -102,7 +102,7 @@ func actions(id: String) -> Array:
 	if id.begins_with("trace_"): return etapes.actions(id)
 	if id == "feu": return [A("Éteindre les flammes", 9, {energie = -6, hygiene = -12}, {fin = eteindre.bind("Le feu est éteint. La cuisine sent le caramel et la honte.")})]
 	if quoi == "":
-		for m: Dictionary in P.meubles: if int(m.u) == int(id.substr(2)): return meuble(m.id)
+		for m: Dictionary in P.meubles: if int(m.u) == int(id.substr(2)): return jeux.potager(int(m.u)) if m.id == "potager" else meuble(m.id)
 		return []
 	match quoi:
 		"chemin": l = chemin_du_port() if sur_ile() or simule else chemin_du_port() + ville.trajets()
@@ -186,6 +186,7 @@ func fourneaux() -> Array: # recettes du chapitre trois
 	return l
 func meuble(id: String) -> Array: # ce qu'on peut faire avec un meuble achete
 	match id:
+		"babyfoot", "echecs", "bar", "cheminee", "etabli", "potager": return jeux.actions(id)
 		"gnome": return [A("Arroser le gnome", 5, {fun = 14}, {pose = "porter", outil = "arrosoir", fin = func() -> void: toast("Le gnome ne dit rien. Mais il a l’air content.")})]
 		"flamant": return [A("Saluer le flamant", 3, {fun = 8, social = 3})]
 		"plante": return [A("Arroser la plante", 6, {fun = 12}, {pose = "porter", outil = "arrosoir"})]
@@ -214,16 +215,16 @@ func meuble(id: String) -> Array: # ce qu'on peut faire avec un meuble achete
 		"chevalet": return [A("Peindre un tableau", 120, {fun = 30, energie = -6}, {comp = ["charisme", .4], si = "" if P.f.get("tableau", 0) <= P.t else "la peinture sèche encore", fin = func() -> void: P.f.tableau = P.t + 1080; gagner(randi_range(20, 45) + niv("charisme") * 10, "Tableau vendu")})]
 	return []
 # ---------- incendie ----------
-func enflammer() -> void: P.feu = {age = 0.}; son("souci", -4.); toast(Mobile.dit("AU FEU ! Clique vite sur les flammes !")); file.clear(); vit(1); feu_visible()
+func enflammer(ou := "gaziniere") -> void: P.feu = {age = 0., ou = ou}; son("souci", -4.); toast(Mobile.dit("AU FEU ! Clique vite sur les flammes !")); file.clear(); vit(1); feu_visible()
 func feu_visible() -> void:
 	if simule: return
-	var o: Dictionary = salon.maison.objets.get("gaziniere", {}); if o.is_empty(): P.feu = {}
-	salon.montrer_feu(o.g.position + Vector3(0, .92, 0) if not o.is_empty() else Vector3.ZERO, not feu.is_empty(), o.get("acces", Vector2.INF))
+	var o: Dictionary = salon.maison.objets.get(P.feu.get("ou", "gaziniere"), {}); if o.is_empty(): P.feu = {}
+	salon.montrer_feu(o.g.position + (Vector3(0, .1, 0) + o.g.basis.z * .35 if o.get("type", "") == "cheminee" else Vector3(0, .92, 0)) if not o.is_empty() else Vector3.ZERO, not feu.is_empty(), o.get("acces", Vector2.INF))
 func eteindre(t: String) -> void: P.feu = {}; toast(t, true); feu_visible()
 func bruler(gm: float) -> void:
 	if feu.is_empty() or act.get("nom", "") == "Éteindre les flammes" and occupe(): return
 	P.feu.age += gm; if P.feu.age > 14. and P.feu.age - gm <= 14. and rel().gus >= 35 and heure() > 7. and heure() < 23.: ajouter("social", 8); eteindre("Gus accourt avec une couverture mouillée. Il ne dit rien, mais il te regarde longtemps."); return
-	if P.feu.age > 50.: var n := mini(P.argent, 90); P.argent -= n; P.casse.gaziniere = 1; ajouter("hygiene", -30); P.b.decor = maxf(0., P.b.decor - 40.); etapes.salir(maxi(0, 5 - int(P.vaisselle))); eteindre("Les pompiers éteignent tout. Gazinière en panne, −%d ƒ." % n)
+	if P.feu.age > 50.: var n := mini(P.argent, 90); P.argent -= n; var ou: String = P.feu.get("ou", "gaziniere"); P.casse[ou] = 1; ajouter("hygiene", -30); P.b.decor = maxf(0., P.b.decor - 40.); etapes.salir(maxi(0, 5 - int(P.vaisselle))); eteindre("Les pompiers éteignent tout. En panne : %s, −%d ƒ." % ["gazinière" if ou == "gaziniere" else nom_objet(ou), n])
 func radio() -> Array:
 	var l := []; if mission() == "frequence" or P.f.has("radio"):
 		if not P.f.has("radio"): l.append(A("Réparer les ondes courtes", 60, {fun = -4}, {cout = 20, comp = ["mecanique", .8], si = "" if niv("mecanique") >= 2 else "mécanique niveau 2", fin = func() -> void: P.f.radio = 1; toast("Les ondes courtes crépitent à nouveau. Ce soir, 22 h.", true)}))
@@ -244,10 +245,11 @@ func cuisiner() -> void:
 	if n < 1 and r < .5: P.plat = 45.; toast("C’est carbonisé, mais ça se mange. Étudier la cuisine aiderait.")
 	else: P.plat = 85. + n * 8; toast(["Des pâtes honnêtes.", "Une tarte aux mirabelles réussie !", "Un festin digne d’Odette !"][mini(n, 2)])
 	var g := gamme(act_o); if g < 2 and not P.mieux.has("cuisiniere") and r < [.16, .07, .03, .01, 0., 0.][n] * [1., .5][g] and P.t > 2400.: P.plat = 0.; enflammer(); return
+	if int(P.f.get("legumes", 0)) > 0: P.f.legumes = int(P.f.legumes) - 1; P.plat += 15.; toast("Avec les légumes du potager, c’est tout de suite autre chose.")
 	P.plat += [0., 14., 28.][g] + (12. if P.mieux.has("cuisiniere") else 0.)
 	var f: float = P.plat; P.plat = 0.; servir("Ton plat", {faim = f, fun = 6 + n * 4 + g * 6 + (12 if caractere.a("gourmand") else 0), confort = 12})
 func reparer(id: String) -> void:
-	if randf() < .4 + niv("mecanique") * .22 + (.2 if caractere.a("bricoleur") else 0.): P.casse.erase(id); toast("Réparé !", true)
+	if randf() < .4 + niv("mecanique") * .22 + (.2 if caractere.a("bricoleur") else 0.) + (.15 if P.meubles.any(func(m: Dictionary) -> bool: return m.id == "etabli") else 0.): P.casse.erase(id); toast("Réparé !", true)
 	elif role(id) == "gaziniere" and randf() < .4: ajouter("energie", -25); ajouter("confort", -30); ajouter("hygiene", -20); toast("Décharge électrique ! Aïe.")
 	else: toast("Raté. Un peu plus de mécanique ne ferait pas de mal.")
 # ---------- travail ----------
@@ -474,6 +476,7 @@ func allure() -> float: # une longue action ne dure jamais longtemps devant l'ec
 func _process(dt: float) -> void:
 	if simule: return
 	if not actif: afficher(); return
+	if not en_ville(): jeux.suivre(dt)
 	var gm := dt
 	if vitesse == 12 and (occupe() or (act.is_empty() and salon.chemin.is_empty())): gm *= 3.
 	if occupe(): gm *= allure()

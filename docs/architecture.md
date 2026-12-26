@@ -17,6 +17,7 @@
 | `voisin.gd`, `humain.gd`, `galerie.gd` | un voisin autonome ; le corps ; personnages prêts à l'emploi |
 | `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes |
 | `relations.gd`, `tons.gd` | froid, flirt, couple, jalousie, farces, entente des voisins entre eux ; et leurs textes |
+| `jeux.gd` | meubles à plusieurs (baby-foot, échecs, bar, cheminée), potager, établi ; `suivre` conduit le voisin qui joue |
 | `caractere.gd` | deux traits du joueur : besoins, moral, talents, envies |
 | `imprevus.gd`, `carte.gd` | événements avec un choix ; la carte à choix au milieu de l’écran (`Partie.bloque`) |
 | `sons.gd`, `style.gd`, `mobile.gd`, `qualite.gd`, `moule.gd` | sons ; habillage et icônes ; tactile ; qualité ; géométrie |

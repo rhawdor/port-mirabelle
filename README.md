@@ -11,6 +11,7 @@ Un jeu de simulation de vie avec une histoire. Tu hérites de la maison d'Odette
 - Huit besoins à surveiller, trois compétences, un métier, des pannes et des factures
 - Des voisins qui s’entendent, se disputent, boudent ou tombent amoureux, et deux traits de caractère à choisir
 - Des imprévus : raton laveur, cambrioleur poli, fête surprise, et toujours un choix à faire
+- Des meubles pour s’occuper à plusieurs : baby-foot, échecs, bar, cheminée, et un potager à arroser
 - Un éditeur de maison : murs, portes, fenêtres, papiers peints, sols et une soixantaine de meubles
 - Des dialogues en français, avec des voix
 - Des personnages prêts à jouer, que l'on peut ajuster

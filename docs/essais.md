@@ -7,7 +7,7 @@
 | `ville.gd`, taxi, `demenager` | `"--pville --etape=lieux" "--pville --etape=chez" "--pville --etape=retour"` | 75 s |
 | missions, île, meubles rares | `"--pchapitre2"` | 40 s |
 | interface, tactile, caméra | `"--mobile --pdoigts"`, `"--pcamera"` | 40 s |
-| `relations`, `caractere`, `imprevus`, `tons`, gammes de meubles | `"--pvie"` ; images : `--image "--pvie --vues=caractere"` (`imprevu`, `fiche`, `ton`, `gammes`, `catalogue`) | 30 s |
+| `relations`, `caractere`, `imprevus`, `tons`, `jeux`, gammes et couleurs de meubles | `"--pvie"` ; images : `--image "--pvie --vues=caractere"` (`imprevu`, `fiche`, `ton`, `gammes` avec `--quoi=jeux` ou `couleurs`, `partie` avec `--quoi=babyfoot`, `echecs` ou `cheminee`, `catalogue` avec `--rayon=`) | 30 s |
 | missions du chapitre un | `"--phistoire"` | 40 s |
 | `visites.gd`, voisins | `"--pvisites --jours"` | 2 à 4 min |
 | repas, étapes, vaisselle | `"--pservice"` | 60 s |

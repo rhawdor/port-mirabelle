@@ -27,7 +27,7 @@ func _ready() -> void:
 	Engine.time_scale = 6.; var R := P.relations; var K := P.caractere
 	# --- textes et voix ---
 	var muets := []; var note := func(q: String, t: String) -> void: for w: String in (["homme", "femme"] if q == "moi" else [q]): if not s.sons.enregistree(w, t): muets.append(w + " : " + t)
-	Tons.recenser(note); verifier("chaque replique a sa voix", muets.is_empty(), "%d sans voix, dont %s" % [muets.size(), muets.slice(0, 2)] if not muets.is_empty() else "")
+	Tons.recenser(note); Jeux.recenser(note); verifier("chaque replique a sa voix", muets.is_empty(), "%d sans voix, dont %s" % [muets.size(), muets.slice(0, 2)] if not muets.is_empty() else "")
 	for a: String in Voisin.QUI:
 		verifier("textes de " + a, Tons.TAQUINER.has(a) and Tons.VERITES.has(a) and Tons.FARCE.has(a) and Tons.PARDON.has(a) and Tons.FROID.has(a))
 		for b: String in Voisin.QUI: if a < b: verifier("%s et %s" % [a, b], Tons.ENTRE.has(Tons.paire(a, b)) and Tons.AFFINITES.has(Tons.paire(a, b)))
@@ -93,7 +93,38 @@ func _ready() -> void:
 			P.P.casse.clear(); P.amenager.installer(); verifier("remplace : " + id, P.modele(q2[0]) == id, P.modele(q2[0])); var a := P.trouver_action(q2[0], q2[1]); verifier("sert mieux : " + id, a.dur < d0 or a.b.get("faim", 0.) > nour, [d0, a.dur]); await faire(q2[0], q2[1]); P.recit_ouvert = false; P.P.feu = {}
 			if q2[0] == "gaziniere": P.etapes.tout_poser(Vector2.ZERO); P.file.clear(); P.act = {}
 	P.P.meubles = base; P.amenager.installer()
+	await jeux_()
 	print("RESULTAT ", "tout va bien" if rates == 0 else "%d rates" % rates); get_tree().quit(mini(rates, 1))
+func jeu(id: String, nom: String, avec: String) -> void: # l'invite vient, joue, puis repart libre
+	var o := "m_%d" % 9981; for k: String in s.maison.objets: if s.maison.objets[k].get("type", "") == id: o = k
+	s.causerie.fermer(); for w: String in P.P.b: P.P.b[w] = 70.
+	if avec != "": s.visites.maintenant(avec); s.voisins[avec].position = Vector3(1.5, 0, 1.5)
+	var a := P.trouver_action(o, nom); verifier(id + " : " + nom, not a.is_empty() and a.si == "", a.get("si", P.actions(o).map(func(x: Dictionary) -> String: return x.nom))); if a.is_empty() or a.si != "": return
+	P.file.clear(); P.act = {}; P.enfiler(o, nom); var pres := avec == ""; var assis := false
+	for k in 4000:
+		await get_tree().process_frame; if P.file.is_empty() and P.act.is_empty() and k > 5: break
+		if P.occupe() and P.jeux.avec and P.jeux.avec.chemin.is_empty(): pres = pres or P.jeux.avec.ici().distance_to(P.jeux.place) < .6 or P.jeux.avec.assise; assis = assis or P.jeux.avec.assise
+	verifier("  fini", P.act.is_empty(), P.act); await images_(3)
+	if avec != "": verifier("  l’invité est venu", pres); verifier("  l’invité est libéré", not s.voisins[avec].occupe and P.jeux.avec == null and s.voisins[avec].geste == ""); if id == "echecs": verifier("  il s’est assis", assis and not s.voisins[avec].assise)
+func jeux_() -> void:
+	var base: Array = P.P.meubles.duplicate(true); P.P.liens.froid.clear(); P.P.feu = {}; P.P.casse.clear(); P.P.argent = 5000; P.recit_ouvert = false
+	for q: Array in [["babyfoot", 3.6, 4.2, ["Défier Gus au baby-foot", "gus"], ["Jouer tout seul, des deux côtés", ""]], ["echecs", 3.6, 4.2, ["Jouer aux échecs avec Régis", "regis"], ["Étudier une ouverture", ""]], ["bar", 3.6, 4.2, ["Offrir une tournée", "gus"], ["Se servir un verre", ""]], ["cheminee", 3.6, 3.8, ["Regarder le feu avec Lila", "lila"], ["Faire une flambée", ""]], ["etabli", 3.6, 3.8, ["Bricoler un objet à vendre", ""]]]:
+		P.P.meubles = base + [{u = 9981, id = q[0], x = q[1], z = q[2], r = 0.}]; P.amenager.installer(); for x: Array in q.slice(3):
+			if x[1] != "": s.visites.maintenant(x[1])
+			var am := P.amis_(x[1]) if x[1] != "" else 0; await jeu(q[0], x[0], x[1] if q[0] != "bar" else ""); P.P.feu = {}; P.feu_visible(); if x[1] != "" and q[0] != "bar": verifier("  amitié en hausse", P.amis_(x[1]) > am, [am, P.amis_(x[1])])
+	P.P.meubles = base + [{u = 9982, id = "potager", x = 3.6, z = 4.2, r = 0.}]; P.amenager.installer(); await jeu("potager", "Planter des légumes", ""); verifier("ça pousse", P.jeux.stade(9982) == 1 and P.amenager.poses[9982].has_node("pousse"))
+	await jeu("potager", "Arroser les légumes", ""); verifier("un arrosage par jour", P.jeux.potager(9982)[0].si != ""); P.P.f.pot_9982.t = P.P.t - 2500.; P.jeux.garnir_tout(); verifier("c’est mûr", P.jeux.stade(9982) == 3); await jeu("potager", "Récolter pour la cuisine", ""); verifier("légumes en réserve", int(P.P.f.legumes) == 2, P.P.f.get("legumes")); verifier("terre nue", P.jeux.stade(9982) == 0 and P.amenager.poses[9982].get_node_or_null("pousse") == null)
+	P.P.meubles = base + [{u = 9983, id = "cheminee", x = 3.6, z = 3.8, r = 0.}]; P.amenager.installer(); P.enflammer("m_9983"); verifier("feu de cheminée", s.maison.objets.has("feu")); P.P.feu.age = 60.; P.bruler(.1); verifier("la cheminée est en panne, pas la gazinière", P.P.casse.has("m_9983") and not P.P.casse.has("gaziniere"), P.P.casse); P.P.casse.clear()
+	# --- couleurs : chacune change vraiment le modele, et l'origine revient intacte
+	var n := 0; for id: String in Meubles.C:
+		var N := Meubles.nuancier(id); if N.is_empty(): continue
+		n += 1; var temoin := matieres(id, ""); var vues_ := {}; for c: String in N: vues_[matieres(id, c)] = 1
+		if vues_.size() != N.size() or vues_.has(temoin): verifier("couleurs de " + id, false, [N.size(), vues_.size(), vues_.has(temoin)])
+	verifier("meubles à couleurs", n > 45, n); P.P.meubles = base; P.amenager.installer()
+	P.amenager.ouvrir(); P.amenager.acheter("buffet"); verifier("pastilles", P.amenager.nuances.get_child_count() == Meubles.BOIS.size() + 1, P.amenager.nuances.get_child_count()); P.amenager.teindre("b_rouge"); verifier("fantôme teint", P.amenager.main.c == "b_rouge"); P.amenager.lacher(); P.amenager.fermer()
+func matieres(id: String, c: String) -> String:
+	var g: MeshInstance3D = s.meubles.modele(id, s, c); var t := ""; for m: MeshInstance3D in [g] + g.get_children(): for i in m.mesh.get_surface_count(): t += str(m.mesh.surface_get_material(i).get_instance_id()) + " "
+	g.free(); return t
 func vues() -> void:
 	var v := option("vues"); P.P.argent = 4000; P.P.t = 1440. * 21 + 840.; s.suivre_heure(); for id: String in ["gus", "lila", "regis"]: s.visites.maintenant(id)
 	P.P.liens.coeur.lila = 45; P.P.liens.froid.regis = P.P.t + 900.; P.P.traits = ["gourmand", "farceur"]
@@ -102,10 +133,17 @@ func vues() -> void:
 		"imprevu": P.imprevus.lancer("raton")
 		"fiche": P.fiche.visible = true
 		"ton": await ouvrir_ton("lila")
+		"partie": # --quoi=babyfoot|echecs|cheminee : l'invite en face
+			var id := option("quoi"); P.P.meubles.append({u = 9981, id = id, x = 3.6, z = 4., r = 0.}); P.amenager.installer(); s.voisins.lila.position = Vector3(2.2, 0, 3.4); P.P.liens.froid.clear(); P.enfiler("m_9981", {babyfoot = "Défier Lila au baby-foot", echecs = "Jouer aux échecs avec Lila", cheminee = "Regarder le feu avec Lila"}[id]); RenderingServer.render_loop_enabled = false
+			for k in 1500: await get_tree().process_frame; if P.occupe() and P.jeux.avec and P.jeux.avec.chemin.is_empty() and P.act.t > 8.: break
+			P.act.t = 1.; s.foyer = Vector2(3.6, 4.); s.suivre = false; s.azV = .55; s.az = .55; s.distV = 4.6; s.dist = 4.6; for k in 12: s.cadrer(1.)
 		"catalogue": P.amenager.ouvrir(); P.amenager.aller_rayon(option("rayon") if option("rayon") != "" else "Cuisine")
 		"gammes":
 			P.visible = false; s.fige = true; s.suivre = false; for w: Voisin in s.voisins.values(): w.visible = false
 			P.P.meubles += [{u = 9970, id = "lit_b", x = -3.6, z = 4.3, r = 0.}, {u = 9971, id = "lit_d", x = -1.2, z = 4.3, r = 0.}, {u = 9972, id = "douche_b", x = .8, z = 4., r = 0.}, {u = 9973, id = "douche_d", x = 2., z = 4., r = 0.}, {u = 9974, id = "gaziniere_b", x = 3.2, z = 4., r = 0.}, {u = 9975, id = "gaziniere_d", x = 4.4, z = 4., r = 0.}, {u = 9976, id = "frigo_b", x = 5.6, z = 4., r = 0.}, {u = 9977, id = "tele_b", x = 7., z = 4., r = 0.}, {u = 9978, id = "canape_b", x = 5.4, z = 5.6, r = 0.}]; P.amenager.installer()
+			if option("quoi") == "jeux": P.P.meubles = P.P.meubles.filter(func(m: Dictionary) -> bool: return m.u < 9970 or m.u > 9978) + [{u = 9970, id = "cheminee", x = -2.6, z = 3.9, r = 0.}, {u = 9971, id = "babyfoot", x = -.7, z = 4.4, r = 0.}, {u = 9972, id = "echecs", x = 1.3, z = 4.6, r = 0.}, {u = 9973, id = "bar", x = 3.2, z = 4.1, r = 0.}, {u = 9974, id = "potager", x = 5.2, z = 4.5, r = 0.}, {u = 9975, id = "etabli", x = 7.1, z = 4.1, r = 0.}]; P.P.f.pot_9974 = {t = P.P.t - 2500., eau = 0, soins = 2}; P.amenager.installer()
+			if option("quoi") == "couleurs": P.P.meubles = P.P.meubles.filter(func(m: Dictionary) -> bool: return m.u < 9970 or m.u > 9978); var u := 9970; for q: Array in [["frigo", "l_rose"], ["frigo", "l_rouge"], ["gaziniere", "l_ciel"], ["buffet", "b_sauge"], ["buffet", "b_ceruse"], ["armoire", "b_nuit"], ["piano", "b_acajou"], ["cheminee", "l_nuit"], ["babyfoot", "b_rouge"], ["lampadaire", "m_cuivre"]]: P.P.meubles.append({u = u, id = q[0], c = q[1], x = -3.4 + (u - 9970) * 1.15, z = 4.3 + .9 * (u % 2), r = 0.}); u += 1
+			if option("quoi") == "couleurs": P.amenager.installer()
 			var f := Vector2(1.8, 4.4); s.foyer = f; s.joueur_vise = Vector3(f.x, .5, f.y); s.azV = .1; s.az = .1; s.distV = 10.5; s.dist = 10.5; s.inclin = .2; for k in 12: s.cadrer(1.)
 	var fin := Time.get_ticks_msec() + 2500; while Time.get_ticks_msec() < fin: await images_(1)
 	RenderingServer.render_loop_enabled = true; await images_(3); RenderingServer.force_draw(false); s.get_viewport().get_texture().get_image().save_png("%s/vie_%s.png" % [option("sortie"), v]); print("image ", v); get_tree().quit()
