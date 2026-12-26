@@ -15,7 +15,7 @@
 | `habits.gd` | pyjama, tenue de douche, carrelage flou, vapeur |
 | `visites.gd` | qui vient à la maison, quand et pourquoi |
 | `voisin.gd`, `humain.gd`, `galerie.gd` | un voisin autonome ; le corps ; personnages prêts à l'emploi |
-| `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes |
+| `causerie.gd`, `dialogues.gd`, `histoire.gd` | conversations et textes ; l’horloge y est arrêtée, chaque réplique coûte `REPLIQUE` minutes (`ecouler`) |
 | `relations.gd`, `tons.gd` | froid, flirt, couple, jalousie, farces, entente des voisins entre eux ; et leurs textes |
 | `jeux.gd` | meubles à plusieurs (baby-foot, échecs, bar, cheminée), potager, établi ; `suivre` conduit le voisin qui joue |
 | `caractere.gd` | deux traits du joueur : besoins, moral, talents, envies |

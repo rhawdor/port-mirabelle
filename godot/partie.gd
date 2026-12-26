@@ -487,6 +487,8 @@ func _process(dt: float) -> void:
 	var gm := dt
 	if vitesse == 12 and (occupe() or (act.is_empty() and salon.chemin.is_empty())): gm *= 3.
 	if occupe(): gm *= allure()
+	if salon.causerie.v: gm = 0. # on lit et on choisit sans que la journee file
+	gm += salon.causerie.ecouler(dt)
 	if bloque(): gm = 0.
 	garde += dt; if garde > 30. and not occupe() and salon.causerie.v == null: garde = 0.; sauver()
 	if gm > 0.:
