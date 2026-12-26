@@ -26,7 +26,7 @@ func possible(k: String) -> bool:
 	if dort() != (k == "voleur"): return false # seul le voleur reveille
 	match k:
 		"voleur": return nuit and P.argent >= 60
-		"raton": return h >= 19. or h < 1.
+		"raton": return P.chat.is_empty() and h >= 19. or h < 1.
 		"fete": return h >= 18. and h < 22. and not R.froid("lila") and not partie.sur_ile() and partie.salon.visites.pris("lila") == "" and not partie.salon.visites.chez("lila")
 		"coupure": return h >= 19.5 and h < 23.5
 		"mouette": return jour

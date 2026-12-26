@@ -24,7 +24,7 @@ func attendre(cle: String, heures: float) -> void: L.jour[cle] = t() + heures * 
 func amitie(id: String, n: int) -> void: # hors conversation
 	partie.rel()[id] = clampi(partie.amis_(id) + n, -100, 100)
 func etat(id: String) -> String: # une ligne pour la fiche
-	var l := ["amitié %d" % partie.amis_(id)]; if couple(id): l.append("en couple avec toi")
+	var l := ["amitié %d" % partie.amis_(id)]; if couple(id): l.append(("vous êtes mariés" if partie.P.foyer.marie else "vit avec toi") if partie.foyer.habite(id) else "en couple avec toi")
 	elif coeur(id) >= 25: l.append("a un faible pour toi")
 	if froid(id): l.append("te fait la tête")
 	var pire := ""; for q: String in partie.rel(): if q != id and partie.salon.voisins.has(q) and affinite(id, q) <= -25 and (pire == "" or affinite(id, q) < affinite(id, pire)): pire = q
@@ -45,6 +45,7 @@ func ouvrir() -> void: # d'autres facons de se parler
 		if couple(id): c.bouton("Un moment à deux" + ("" if libre("tendre_" + id) else " · demain"), tendre, not libre("tendre_" + id) or froid(id))
 		var tot: bool = partie.amis_(id) < 20; c.bouton("Flirter" + (" · amitié 20" if tot else ("" if libre("flirt_" + id) else plus)), flirter, tot or not libre("flirt_" + id))
 		if L.couple == "" and coeur(id) >= 40: var pret: bool = coeur(id) >= 60 and partie.amis_(id) >= 50 and not froid(id); c.bouton("Lui avouer tes sentiments" + ("" if pret else (" · amitié 50" if partie.amis_(id) < 50 else " · c’est un peu tôt")), avouer, not pret)
+		partie.foyer.boutons(c)
 		if couple(id): c.bouton("Rompre", rompre)
 	c.bouton("Lui dire ses quatre vérités", disputer); c.bouton("Retour", func() -> void: c.menu(c.texte.text))
 func echange(e: Array, suite: Callable) -> void: # toi, puis lui : suite decide laquelle des deux reponses, et ce qu'elle change
@@ -91,7 +92,9 @@ func jalousie(id: String) -> void: # flirter ailleurs quand on est en couple
 	if not la.is_empty(): var w: Voisin = la[0]; w.ressentir({fache = 1.}, 9.); c.bulle(w, Tons.AMOUR[q].jaloux, maxf(3., partie.salon.duree_voix(q, Tons.AMOUR[q].jaloux)))
 	partie.toast("%s a tout vu." % nom(q) if not la.is_empty() else "On a tout raconté à %s. Dans un village de trois rues, c’est rapide." % nom(q))
 	if coeur(q) < 20: separer(q)
-func separer(id: String) -> void: L.couple = ""; L.coeur[id] = 0; partie.ajouter("fun", -15); partie.toast("%s et toi, c’est fini." % nom(id))
+func separer(id: String) -> void:
+	if partie.foyer.habite(id): partie.foyer.partir()
+	L.couple = ""; L.coeur[id] = 0; partie.ajouter("fun", -15); partie.toast("%s et toi, c’est fini." % nom(id))
 func avouer() -> void:
 	var id := c.v.id; var e: Array = Tons.AMOUR[id].demande
 	c.dire([["moi", e[0]], [id, e[1]]], func() -> void: L.couple = id; aimer(id, 15); attendre("oubli", 48.); partie.ajouter("social", 40); partie.ajouter("fun", 40); c.lien(10); partie.toast("%s et toi : c’est officiel. Le village était au courant avant vous." % nom(id), true); partie.sauver(); c.menu(e[1]))
@@ -99,7 +102,7 @@ func tendre() -> void:
 	var id := c.v.id; attendre("tendre_" + id, 20.); attendre("oubli", 72.); var l: Array = Tons.AMOUR[id].tendre; var e: Array = l[c.choisir(id + "_tendre", l)]
 	c.dire([["moi", e[0]], [id, e[1]]], func() -> void:
 		partie.vivre(25.); if c.v == null: return
-		aimer(id, 10); partie.ajouter("social", 45); partie.ajouter("fun", 35); partie.ajouter("confort", 25); c.lien(5); c.menu(e[1]))
+		aimer(id, 10); partie.foyer.cajoler(60.); partie.ajouter("social", 45); partie.ajouter("fun", 35); partie.ajouter("confort", 25); c.lien(5); c.menu(e[1]))
 func rompre() -> void:
 	var id := c.v.id; var w := c.v; var e: Array = Tons.AMOUR[id].rompre
 	c.dire([["moi", e[0]], [id, e[1]]], func() -> void: c.lien(-25); facher(id, 48.); separer(id); c.fermer(); partir_fache(w))

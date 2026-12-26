@@ -47,6 +47,7 @@ func tournee() -> void:
 	for id: String in l: sympathie(id, "verre", 4)
 	var q: String = l.pick_random(); parler(q, DIT[q].verre, {sourire = .9})
 func flambee(id: String) -> void:
+	P.f.chaud = P.t + 720. # l'hiver, la maison reste tiede jusqu'au lendemain
 	if id != "":
 		sympathie(id, "feu", 5); parler(id, DIT[id].feu, {sourire = .7})
 		if partie.relations.coeur(id) > 0 and partie.relations.libre("braise" + id): partie.relations.attendre("braise" + id, 18.); partie.relations.aimer(id, 4)

@@ -8,6 +8,8 @@
 | missions, île, meubles rares | `"--pchapitre2"` | 40 s |
 | interface, tactile, caméra | `"--mobile --pdoigts"`, `"--pcamera"` | 40 s |
 | `relations`, `caractere`, `imprevus`, `tons`, `jeux`, gammes et couleurs de meubles | `"--pvie"` ; images : `--image "--pvie --vues=caractere"` (`imprevu`, `fiche`, `ton`, `gammes` avec `--quoi=jeux` ou `couleurs`, `partie` avec `--quoi=babyfoot`, `echecs` ou `cheminee`, `catalogue` avec `--rayon=`) | 30 s |
+| `defi`, `envies`, `service`, `saisons`, `foyer`, `chat`, pause en discussion | `"--pquotidien"` (une minute) ; images : `--image "--pquotidien --vues=pluie"` (`neige`, `automne`, `chat`, `etoiles`, `travail`, `discussion --fige`, `dodo --deux`) |
+| réglages de `defi`, `BESOINS`, salaires | simulateur de 28 jours, dans la copie d’essai : `godot --headless --path projet -s res://outils/essai_equilibre.gd -- 1` (0 Tranquille, 1 Corsée, 2 Impitoyable ; 25 secondes) |
 | missions du chapitre un | `"--phistoire"` | 40 s |
 | `visites.gd`, voisins | `"--pvisites --jours"` | 2 à 4 min |
 | repas, étapes, vaisselle | `"--pservice"` | 60 s |

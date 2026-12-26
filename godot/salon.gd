@@ -3,7 +3,7 @@ extends Node3D
 const LX := 3.6; const LZ := 2.8; const H := 2.7
 var M := {}; var cam := Camera3D.new(); var az := 0.72; var pente := 0.52; var dist := 8.2; var distV := 8.2; var azV := 0.72; var vise := Vector3(0, .8, 0)
 var soleil := DirectionalLight3D.new(); var env := Environment.new(); var ciel := ProceduralSkyMaterial.new(); var lampes: Array[Light3D] = []; var abats: Array[StandardMaterial3D] = []; var allume := false; var nuit := false
-var appoint := DirectionalLight3D.new(); var douce := OmniLight3D.new(); var murs := {}; var partie := Partie.new(); var maison: Maison; var plan: Plan; var meubles: Meubles; var vue_murs := 0; var reel := 0; var assise_en := []; var jourv := -1.; var jours := -1.; var suspensions := []; var joueur: Humain; var voisins := {}; var causerie := Causerie.new(); var visites := Visites.new(); var place := 0.0; var fige := false; var grilleN := AStarGrid2D.new(); var chemin := PackedVector2Array(); var assis := false; var but := ""; var gi := VoxelGI.new(); var sonde := ReflectionProbe.new(); var aide: Label; var cadre_aide: PanelContainer; var photo := ""; var bouton: Button
+var gris := 0.; var appoint := DirectionalLight3D.new(); var douce := OmniLight3D.new(); var murs := {}; var partie := Partie.new(); var maison: Maison; var plan: Plan; var meubles: Meubles; var vue_murs := 0; var reel := 0; var assise_en := []; var jourv := -1.; var jours := -1.; var suspensions := []; var joueur: Humain; var voisins := {}; var causerie := Causerie.new(); var visites := Visites.new(); var place := 0.0; var fige := false; var grilleN := AStarGrid2D.new(); var chemin := PackedVector2Array(); var assis := false; var but := ""; var gi := VoxelGI.new(); var sonde := ReflectionProbe.new(); var aide: Label; var cadre_aide: PanelContainer; var photo := ""; var bouton: Button
 
 func pbr(nom: String, teinte := Color.WHITE, rug := 1.0, rel := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_texture = tex(nom + "_c"); m.albedo_color = teinte; m.normal_enabled = true; m.normal_texture = tex(nom + "_n"); m.normal_scale = rel; m.roughness_texture = tex(nom + "_r"); m.roughness = rug; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; return m
@@ -62,6 +62,7 @@ func _ready() -> void:
 	if "--pvisites" in OS.get_cmdline_user_args(): essai_visites()
 	if "--pchapitre2" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai2"): var e2: Node = (load("res://outils/essai_chapitre2.gd") as GDScript).new(); e2.name = "Essai2"; get_tree().root.add_child.call_deferred(e2)
 	if "--pvie" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiVie"): var e4: Node = (load("res://outils/essai_vie.gd") as GDScript).new(); e4.name = "EssaiVie"; get_tree().root.add_child.call_deferred(e4)
+	if "--pquotidien" in OS.get_cmdline_user_args() and not get_tree().root.has_node("EssaiQuotidien"): var e5: Node = (load("res://outils/essai_quotidien.gd") as GDScript).new(); e5.name = "EssaiQuotidien"; get_tree().root.add_child.call_deferred(e5)
 	if "--pchapitre3" in OS.get_cmdline_user_args() and not get_tree().root.has_node("Essai3"): var e3: Node = (load("res://outils/essai_chapitre3.gd") as GDScript).new(); e3.name = "Essai3"; get_tree().root.add_child.call_deferred(e3)
 	if "--parcours" in OS.get_cmdline_user_args(): partie.ouvrir_systeme(); Createur.parcours(self, "Modifier le personnage")
 
@@ -249,6 +250,8 @@ func ambiance(j: float) -> void: # 0 nuit, 1 plein jour ; entre les deux le ciel
 	var rouge := 4. * j * (1. - j); soleil.light_energy = lerpf(.10, 4.2, j); soleil.light_color = c.call(Color(.55, .68, 1.), Color(1., .89, .72)).lerp(Color(1., .55, .28), rouge * .7)
 	ciel.sky_top_color = c.call(Color(.008, .014, .04), Color(.22, .43, .72)); ciel.sky_horizon_color = c.call(Color(.03, .045, .09), Color(.78, .84, .88)).lerp(Color(.95, .50, .28), rouge * .6); ciel.ground_horizon_color = ciel.sky_horizon_color; ciel.ground_bottom_color = c.call(Color(.01, .012, .02), Color(.25, .27, .22))
 	env.background_energy_multiplier = 1.; env.ambient_light_energy = 1.; env.tonemap_exposure = lerpf(1.3, 1.45, j); appoint.light_energy = lerpf(.02, .42, j); appoint.light_color = c.call(Color(.6, .7, 1.), Color(1., .96, .90)); douce.light_energy = lerpf(.5, 0., j)
+	if gris > 0.: # ciel couvert : moins de soleil, tout palit
+		soleil.light_energy *= 1. - gris * .8; soleil.light_color = soleil.light_color.lerp(Color(.8, .86, .95), gris * .7); var nu := Color(.50, .54, .58) * lerpf(.06, 1., j); ciel.sky_top_color = ciel.sky_top_color.lerp(nu * .8, gris); ciel.sky_horizon_color = ciel.sky_horizon_color.lerp(nu, gris); ciel.ground_horizon_color = ciel.sky_horizon_color
 	if Mobile.leger(): env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = c.call(Color(.62, .66, .95), Color(1., .93, .82)); env.ambient_light_energy = lerpf(.16, .62, j)
 func suivre_heure() -> void:
 	var h := partie.heure(); var j := smoothstep(5.8, 7.8, h) * (1. - smoothstep(19.6, 21.6, h)) if scene_ == "" else .04; if absf(j - jourv) > .012 or (j != jourv and j in [0., 1.]): ambiance(j)

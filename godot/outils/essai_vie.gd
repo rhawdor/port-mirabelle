@@ -27,7 +27,7 @@ func _ready() -> void:
 	Engine.time_scale = 6.; var R := P.relations; var K := P.caractere
 	# --- textes et voix ---
 	var muets := []; var note := func(q: String, t: String) -> void: for w: String in (["homme", "femme"] if q == "moi" else [q]): if not s.sons.enregistree(w, t): muets.append(w + " : " + t)
-	Tons.recenser(note); Jeux.recenser(note); verifier("chaque replique a sa voix", muets.is_empty(), "%d sans voix, dont %s" % [muets.size(), muets.slice(0, 2)] if not muets.is_empty() else "")
+	Tons.recenser(note); Jeux.recenser(note); Foyer.recenser(note); Saisons.recenser(note); verifier("chaque replique a sa voix", muets.is_empty(), "%d sans voix, dont %s" % [muets.size(), muets.slice(0, 2)] if not muets.is_empty() else "")
 	for a: String in Voisin.QUI:
 		verifier("textes de " + a, Tons.TAQUINER.has(a) and Tons.VERITES.has(a) and Tons.FARCE.has(a) and Tons.PARDON.has(a) and Tons.FROID.has(a))
 		for b: String in Voisin.QUI: if a < b: verifier("%s et %s" % [a, b], Tons.ENTRE.has(Tons.paire(a, b)) and Tons.AFFINITES.has(Tons.paire(a, b)))
@@ -63,7 +63,7 @@ func _ready() -> void:
 	# --- caractere ---
 	K.ouvrir(); verifier("le temps s’arrete", P.bloque()); for t: String in ["maniaque", "gourmand", "farceur"]: K.basculer(t)
 	verifier("deux traits, les derniers choisis", K.choisis == ["gourmand", "farceur"], K.choisis); K.valider(); verifier("choix garde", P.P.traits == ["gourmand", "farceur"] and not P.bloque(), K.texte())
-	verifier("il a plus vite faim", P.perte("faim") > Partie.BESOINS.faim[1] and is_equal_approx(P.perte("vessie"), Partie.BESOINS.vessie[1]))
+	P.P.defi = 0; verifier("il a plus vite faim", P.perte("faim") > Partie.BESOINS.faim[1] and is_equal_approx(P.perte("vessie"), Partie.BESOINS.vessie[1]))
 	for t: String in Caractere.TRAITS:
 		P.P.traits = [t]; P.P.casse.clear(); var mien: Array = Caractere.ENVIES[t][-1]; P.P.f.erase("envie"); await faire(mien[0], mien[1])
 		P.file.clear(); P.act = {}; P.P.casse.clear(); for x: String in P.P.b: P.P.b[x] = 80.

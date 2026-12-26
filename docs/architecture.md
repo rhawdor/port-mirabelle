@@ -20,6 +20,12 @@
 | `jeux.gd` | meubles à plusieurs (baby-foot, échecs, bar, cheminée), potager, établi ; `suivre` conduit le voisin qui joue |
 | `caractere.gd` | deux traits du joueur : besoins, moral, talents, envies |
 | `imprevus.gd`, `carte.gd` | événements avec un choix ; la carte à choix au milieu de l’écran (`Partie.bloque`) |
+| `defi.gd` | les trois difficultés (`Defi.NIVEAUX`, `P.defi`) : usure des besoins, factures, moral minimal pour les efforts, amitiés qui s’usent |
+| `envies.gd` | défi du jour et deux envies sous la mission, étoiles, avantages durables ; `acte` est appelé à chaque action finie, `gagne` à chaque gain |
+| `service.gd` | une décision à prendre pendant le travail, tous les 6 à 10 jours (elle repousse les imprévus) |
+| `saisons.gd` | saisons de sept jours, pluie et neige déduites du jour (rien à sauver), anniversaires, couleurs du jardin |
+| `foyer.gd` | vivre à deux : emménager, se marier, corvées, reproches, dormir côte à côte (`P.foyer`) |
+| `chat.gd` | le chat : modèle, promenades, actions, bêtises (`P.chat`, vide sans chat) |
 | `sons.gd`, `style.gd`, `mobile.gd`, `qualite.gd`, `moule.gd` | sons ; habillage et icônes ; tactile ; qualité ; géométrie |
 
 ## Ordre de démarrage (`salon._ready`)

@@ -29,6 +29,15 @@ Couleurs : ajouter l’identifiant à `Meubles.MATIERES` sous la matière de `M`
 ## Un imprévu
 Un identifiant dans `Imprevus.IDS`, sa condition dans `possible()`, son texte et ses choix dans `histoire()` : `[texte, effet qui rend ce qui s’est passé, raison du refus]`. L’essai `--pvie` joue chaque choix.
 
+## Une envie, un avantage (`envies.gd`)
+Une envie porte une sorte `k` : l’ajouter là où `Envies` les propose, avec son texte et sa condition de réussite. Un avantage est une entrée d’`Envies.AVANTAGES` ; il ne sert à rien tant que personne ne le consulte là où il agit.
+
+## Une décision au travail (`service.gd`)
+Son nom dans `Service.HISTOIRES[métier]` (ou `PARTOUT`), son récit et ses choix dans `histoire`. `--pquotidien` essaie chaque choix.
+
+## Régler la difficulté (`defi.gd`)
+Changer `Defi.NIVEAUX`, puis lancer `outils/essai_equilibre.gd` (voir `docs/essais.md`) : il joue 28 jours et donne le temps libre, le moral et les renvois.
+
 ## Un trait de caractère
 `Caractere.TRAITS` (perte des besoins, talents), `FEMININ`, `ENVIES`, et son action propre dans `plus()`.
 

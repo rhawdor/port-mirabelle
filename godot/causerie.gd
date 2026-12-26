@@ -28,9 +28,14 @@ func _ready() -> void:
 	rac.set_anchors_preset(Control.PRESET_FULL_RECT); rac.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(rac); rac.add_child(panneau); rac.theme = Style.theme(); panneau.add_theme_stylebox_override("panel", Style.papier(16))
 	panneau.anchor_left = .5; panneau.anchor_right = .5; panneau.anchor_top = 1; panneau.anchor_bottom = 1; panneau.offset_left = -470; panneau.offset_right = 470; panneau.offset_bottom = -20; panneau.offset_top = -196; panneau.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var hp := HBoxContainer.new(); hp.add_theme_constant_override("separation", 18); panneau.add_child(hp); image_ = Style.Portrait.new(124); image_.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; hp.add_child(image_); var b := VBoxContainer.new(); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_theme_constant_override("separation", 8); hp.add_child(b); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); b.add_child(h); nom.theme_type_variation = "Titre"; nom.add_theme_font_size_override("font_size", 23); h.add_child(nom); role.theme_type_variation = "Pale"; role.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(role)
-	amis.text = "Amitié"; amis.theme_type_variation = "Gras"; h.add_child(Style.dessin("coeur", Style.ROUGE, 20)); h.add_child(amis); jauge.custom_minimum_size = Vector2(150, 12); jauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER; jauge.show_percentage = false; h.add_child(jauge)
+	amis.text = "Amitié"; amis.theme_type_variation = "Gras"; h.add_child(Style.dessin("coeur", Style.ROUGE, 20)); h.add_child(amis); jauge.custom_minimum_size = Vector2(150, 12); jauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER; jauge.show_percentage = false; h.add_child(jauge); pause_ = salon.partie.outil_("Pause", "pause", func() -> void: salon.partie.vit(1 if salon.partie.vitesse == 0 else 0), "Tout arrêter, même la voix (Espace)"); h.add_child(pause_)
 	dit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dit.add_theme_font_size_override("font_size", 15); dit.theme_type_variation = "Pale"; b.add_child(dit); texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; texte.custom_minimum_size.y = 50; texte.add_theme_font_size_override("font_size", 19); b.add_child(texte); choix.add_theme_constant_override("h_separation", 8); choix.add_theme_constant_override("v_separation", 8); b.add_child(choix); panneau.visible = false
 	survol.add_theme_stylebox_override("normal", boite(Color(Style.PAPIER, .97), 7, 1)); survol.visible = false; survol.mouse_filter = Control.MOUSE_FILTER_IGNORE; rac.add_child(survol)
+var pause_: Button
+func figer(on: bool) -> void: # quelqu'un de reel t'appelle : l'horloge, la voix et les reponses attendent
+	if pause_ == null: return
+	pause_.text = "Reprendre" if on else "Pause"; pause_.theme_type_variation = "Actif" if on else ""; Style.poser_icone(pause_, "v1" if on else "pause"); choix.visible = not on
+	if salon.sons: salon.sons.figer(on and v != null)
 func bouton(t: String, f: Callable, non := false) -> void:
 	var x := Button.new(); x.text = t; x.disabled = non; x.focus_mode = Control.FOCUS_NONE; if t == "Continuer": x.theme_type_variation = "Actif"
 	for q: Array in [["Bavarder", "social"], ["Raconter une blague", "rire"], ["Parler bricolage", "cle"], ["Parler musique", "fun"], ["Ragoter", "social"], ["Complimenter", "coeur"], ["Au revoir", "croix"], ["Changer de ton", "coeur"], ["Taquiner", "rire"], ["Faire une farce", "rire"], ["Flirter", "coeur"], ["Un moment", "coeur"], ["Lui avouer", "coeur"], ["Rompre", "croix"], ["Lui dire ses", "feu"], ["Présenter tes", "social"], ["Retour", "deplier"]]: if t.begins_with(q[0]): Style.poser_icone(x, q[1])
@@ -52,8 +57,9 @@ func patienter(q: String, t: String, defaut: float) -> bool: # le temps que la p
 	var d: float = salon.duree_voix(q, t); if d <= 0.: return await attendre(defaut)
 	var k := jeton; var fin := Time.get_ticks_msec() + d * 1000. + 150.; passe = false; if d > 1.5: bouton("Passer", func() -> void: passe = true)
 	while Time.get_ticks_msec() < fin and not passe and k == jeton:
-		await get_tree().process_frame
+		var t0 := Time.get_ticks_msec(); await get_tree().process_frame
 		if not is_inside_tree(): return false
+		if salon.partie.vitesse == 0: fin += Time.get_ticks_msec() - t0
 	return k == jeton
 func accueil() -> String:
 	if salon.partie.relations.froid(v.id): return Tons.FROID[v.id].pick_random()
@@ -74,7 +80,7 @@ func menu(t: String) -> void:
 		var g: float = Voisin.QUI[v.id].gouts.get(s[0], 1.); var note := "" if not su.has(s[0]) else (" · déteste" if g < 0 else (" · adore" if g > 1.2 else (" · bof" if g < .8 else " · aime bien"))); var non: bool = s[0] == "compliment" and S.rel[v.id] < 10
 		bouton(s[1] + (" · amitié 10" if non else note), sujet.bind(s), non)
 	if not S.vu.has("secret_" + v.id): var ok: bool = S.rel[v.id] >= 35; bouton(SECRET[v.id][0] + ("" if ok else " · amitié 35"), func() -> void: dire(SECRET[v.id][1].duplicate(), func() -> void: S.vu["secret_" + v.id] = 1; sauver_partie(); annoncer(CONFIE.get(v.id, "Voilà. Tu sais tout ce que je sais."))), not ok)
-	for x: Array in salon.partie.extras(v.id) + salon.visites.boutons(v.id): bouton(x[0], x[1], x[2])
+	for x: Array in salon.partie.saisons.boutons(v.id) + salon.partie.extras(v.id) + salon.visites.boutons(v.id): bouton(x[0], x[1], x[2])
 	bouton("Changer de ton" + (" · te fait la tête" if salon.partie.relations.froid(v.id) else ""), salon.partie.relations.ouvrir); bouton("Au revoir", partir)
 func parole(moi: bool, on := true) -> void: # qui parle, avec gestes et levres
 	var j: Humain = salon.joueur; j.parle = on and moi; v.parle = on and not moi; j.jouer("parler" if on and moi else "idle", .35)
@@ -106,6 +112,7 @@ func repondre(c: Array, gain: int, suite: bool) -> void:
 	var t := texte.text; menu(t); if salon.duree_voix(v.id, t) <= 0. and await attendre(2.4): parole(false, false)
 func lien(n: int) -> void:
 	if n == 0: return
+	if n > 0: salon.partie.foyer.cajoler(n * 1.5 if salon.partie.foyer.habite(v.id) else 0.); if salon.partie.envies.a("sourire"): n = ceili(n * 1.34)
 	S.rel[v.id] = clampi(S.rel[v.id] + n, -100, 100); sauver_partie(); entete(); v.ressentir({sourire = 1., surpris = .3} if n > 0 else {fache = 1.}); salon.bruit("bien" if n > 0 else "mal"); bulle(v, "%+d amitié" % n, 1.9, Style.FEUILLE.darkened(.15) if n > 0 else Style.ROUGE, 44)
 func dire(l: Array, fin: Callable) -> void:
 	vider(); jeton += 1; dit.visible = false; if l.is_empty(): parole(false, false); fin.call(); return

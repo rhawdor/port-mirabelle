@@ -99,6 +99,7 @@ static func prise(qui: String, t: String) -> String: return "res://voix/%s_%s.og
 func enregistree(qui: String, t: String) -> bool: return salon != null and salon.sens.get("parlees", 1.) > .5 and ResourceLoader.exists(prise(qui, t))
 func duree(qui: String, t: String) -> float: return (load(prise(qui, t)) as AudioStream).get_length() if enregistree(qui, t) else 0.
 func parle() -> bool: return is_instance_valid(lu) and lu.playing
+func figer(on: bool) -> void: if is_instance_valid(lu): lu.stream_paused = on
 func taire() -> void:
 	tour_voix += 1; if is_instance_valid(lu): lu.queue_free()
 	lu = null

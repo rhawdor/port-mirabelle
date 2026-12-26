@@ -25,7 +25,7 @@ func talent(c: String) -> float:
 	return n
 func moral() -> float: # ce que la situation du moment lui fait, en bien ou en mal
 	if partie.simule or partie.P.traits.is_empty(): return 0.
-	var n := 0.; var gens: int = partie.salon.visites.parmi(["ici"]).size() if not partie.en_ville() else 0; var o := partie.ordre()
+	var n := 0.; var gens: int = partie.salon.visites.parmi(["ici"]).size() if not partie.en_ville() else 0; var o := partie.ordre(); if partie.foyer.ici() and partie.salon.visites.chez(partie.foyer.avec()): gens -= 1 # celui qui vit la n'est pas un invite
 	if a("maniaque") and not partie.en_ville(): n += 7. if o >= 75. else (-10. if o < 45. else 0.)
 	if a("solitaire"): n += -9. if gens >= 2 else (4. if gens == 0 else 0.)
 	if a("fetard"): n += 10. if gens >= 2 else (-3. if gens == 0 else 0.)

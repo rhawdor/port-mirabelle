@@ -81,7 +81,7 @@ func couleur(c: String, q: Array) -> Material:
 	if not tons.has(c): tons[c] = s.pbr("noyer", q[2]) if q.size() > 2 else s.uni(q[1], .28, 1.) if c in ["m_chrome", "m_cuivre"] else s.uni(q[1], .42 if c.begins_with("b_") else .22)
 	return tons[c]
 func modele(id: String, ou: Node, c := "") -> MeshInstance3D:
-	var g := piece(id, c, ou); if famille(id) == "lit": g.set_meta("plat", piece("lit/plat", c, g)); var b := piece("lit/bosse", c, g); g.get_meta("plat").scale.x = 1. if id == "lit" else 1.13; b.scale.x = g.get_meta("plat").scale.x; b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("bosse", b)
+	var g := piece(id, c, ou); if famille(id) == "lit": g.set_meta("teinte", c); g.set_meta("plat", piece("lit/plat", c, g)); var b := piece("lit/bosse", c, g); g.get_meta("plat").scale.x = 1. if id == "lit" else 1.13; b.scale.x = g.get_meta("plat").scale.x; b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("bosse", b)
 	if famille(id) == "douche": var b := piece("douche/rideau", "", g); b.visible = false; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("rideau", b)
 	if C[id][5] == "Éclairage" or id == "lampions": g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	return g
@@ -202,7 +202,7 @@ func dessiner(o: Moule, id: String, c: String) -> void:
 			o.pave(M.noyer, Vector3(0, .24, 0), Vector3(1.42, .16, 1.98), .02); o.pave(M.noyer, Vector3(0, .60, -.99), Vector3(1.50, 1.05, .06), .025); o.pave(M.noyer, Vector3(0, .38, .99), Vector3(1.50, .55, .05), .02); for z: float in [-.94, .94]: for x: float in [-.66, .66]: o.tour(M.noyer, Vector3(x, 0, z), [[0, 0], [.02, 0], [.03, .17]], 14)
 			o.pave(M.drap, Vector3(0, .42, 0), Vector3(1.38, .22, 1.92), .07, 1, Basis(), .02); for x: float in [-.34, .34]: o.pave(M.drap, Vector3(x, .575, -.70), Vector3(.60, .13, .40), .06, 1, Basis(Vector3.RIGHT, .12), .05)
 		"lit/plat": o.pave(ton(c, M.edredon), Vector3(0, .505, .31), Vector3(1.52, .13, 1.34), .06, 1, Basis(), .03)
-		"lit/bosse": o.nappe(ton(c, M.edredon), func(u: float, v: float) -> Vector3: var x := -.78 + v * 1.56; var q := exp(-pow((x + .32) / .27, 4.)); var b := .575 + .28 * q * smoothstep(0., .12, 1. - u) - maxf(0., .06 - v) * 4. - maxf(0., v - .94) * 4.; return Vector3(x, b + sin(u * 9) * .006, -.34 + u * 1.32), 30, 44, Vector2(2, 2))
+		"lit/bosse", "lit/autre", "lit/deux": o.nappe(ton(c, M.edredon), func(u: float, v: float) -> Vector3: var x := -.78 + v * 1.56; var q := (exp(-pow((x + .32) / .27, 4.)) if id != "lit/autre" else 0.) + (exp(-pow((x - .36) / .27, 4.)) if id != "lit/bosse" else 0.); var b := .575 + .28 * q * smoothstep(0., .12, 1. - u) - maxf(0., .06 - v) * 4. - maxf(0., v - .94) * 4.; return Vector3(x, b + sin(u * 9) * .006, -.34 + u * 1.32), 30, 44, Vector2(2, 2))
 		"lit_b", "lit_d":
 			var beau := id == "lit_d"; var bois: Material = M.noyer if beau else M.clair; o.pave(bois, Vector3(0, .24, 0), Vector3(1.62, .16, 2.02), .02); o.pave(M.drap, Vector3(0, .42, 0), Vector3(1.58, .24, 1.96), .08, 1, Basis(), .02); o.pave(bois, Vector3(0, .38, 1.02), Vector3(1.70, .55, .05), .02)
 			for x: float in [-.39, .39]: o.pave(M.drap, Vector3(x, .59, -.70), Vector3(.68, .15, .42), .07, 1, Basis(Vector3.RIGHT, .12), .05); o.pave(ton(c, M.edredon), Vector3(x, .66, -.52), Vector3(.46, .13, .30), .06, 1, Basis(Vector3.RIGHT, .3), .05)

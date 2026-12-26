@@ -21,6 +21,6 @@ func _init() -> void:
 	for m: Dictionary in Partie.MISSIONS: pages(m.get("fin", []))
 	for q: String in Ville.CADEAU: note(q, Ville.CADEAU[q][0]); note(q, Ville.VERRE[q]); if Ville.CAFE.has(q): note(q, Ville.CAFE[q]) # ce qu'on se dit en ville
 	for l: String in ["Tiens, c’est pour toi.", "Tenez, c’est pour vous.", "Je t’offre un verre ?", "Je vous offre un verre ?", "Avec plaisir."]: note("moi", l)
-	Tons.recenser(note); Jeux.recenser(note)
+	Tons.recenser(note); Jeux.recenser(note); Foyer.recenser(note); Saisons.recenser(note)
 	note("moi", "Regarde-toi. Tu es formidable. Enfin, tu es là.")
 	FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE).store_string(JSON.stringify(o)); quit()
