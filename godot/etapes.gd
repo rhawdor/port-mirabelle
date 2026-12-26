@@ -254,7 +254,9 @@ func allumer(on: bool, o := {}) -> void: # l'ecran eclaire la piece pendant qu'o
 		return
 	if tele: return
 	tele = Node3D.new(); var l := OmniLight3D.new(); l.light_color = Color(.62, .78, 1.); l.omni_range = 2.8; l.light_bake_mode = Light3D.BAKE_DISABLED; l.position = Vector3(-.07, .75, .5); tele.add_child(l)
-	var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(.46, .36); q.mesh = pl; q.material_override = salon.maison.lueur(Color(.1, .12, .14), 1.6); q.position = Vector3(-.07, .71, .1725); if o.get("type", "") == "tele_b": pl.size = Vector2(1.1, .62); q.position = Vector3(0, .84, .042); q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; tele.add_child(q); o.g.add_child(tele)
+	var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(.46, .36); q.mesh = pl; q.material_override = salon.maison.lueur(Color(.1, .12, .14), 1.6); q.position = Vector3(-.07, .71, .1725)
+	if o.get("type", "") == "tele_b": pl.size = Vector2(1.1, .62); q.position = Vector3(0, .84, .042)
+	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; tele.add_child(q); o.g.add_child(tele)
 
 # ---------- enchainement ----------
 func preparer(act: Dictionary) -> bool: # vrai si l'action se fait en plusieurs etapes

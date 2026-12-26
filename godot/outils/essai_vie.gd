@@ -115,6 +115,8 @@ func jeux_() -> void:
 	P.P.meubles = base + [{u = 9982, id = "potager", x = 3.6, z = 4.2, r = 0.}]; P.amenager.installer(); await jeu("potager", "Planter des légumes", ""); verifier("ça pousse", P.jeux.stade(9982) == 1 and P.amenager.poses[9982].has_node("pousse"))
 	await jeu("potager", "Arroser les légumes", ""); verifier("un arrosage par jour", P.jeux.potager(9982)[0].si != ""); P.P.f.pot_9982.t = P.P.t - 2500.; P.jeux.garnir_tout(); verifier("c’est mûr", P.jeux.stade(9982) == 3); await jeu("potager", "Récolter pour la cuisine", ""); verifier("légumes en réserve", int(P.P.f.legumes) == 2, P.P.f.get("legumes")); verifier("terre nue", P.jeux.stade(9982) == 0 and P.amenager.poses[9982].get_node_or_null("pousse") == null)
 	P.P.meubles = base + [{u = 9983, id = "cheminee", x = 3.6, z = 3.8, r = 0.}]; P.amenager.installer(); P.enflammer("m_9983"); verifier("feu de cheminée", s.maison.objets.has("feu")); P.P.feu.age = 60.; P.bruler(.1); verifier("la cheminée est en panne, pas la gazinière", P.P.casse.has("m_9983") and not P.P.casse.has("gaziniere"), P.P.casse); P.P.casse.clear()
+	for id: String in ["tele", "tele_b"]:
+		P.P.meubles = base + [{u = 9984, id = id, x = 3.6, z = 4., r = 0.}]; P.amenager.installer(); P.etapes.allumer(true, s.maison.objets.m_9984); verifier("écran allumé : " + id, P.etapes.tele != null and P.etapes.tele.is_inside_tree() and P.etapes.tele.get_child_count() == 2); P.etapes.suivre_main(); P.etapes.allumer(false)
 	# --- couleurs : chacune change vraiment le modele, et l'origine revient intacte
 	var n := 0; for id: String in Meubles.C:
 		var N := Meubles.nuancier(id); if N.is_empty(): continue
